@@ -154,7 +154,7 @@ export default function RoundsManagementPage() {
             <span>Event Rounds &amp; Levels</span>
           </h1>
           <p className="text-xs text-[#e7ca7a]/70 font-sans mt-1">
-            Configure championship round sequences and mission targets for NATIONAL LEVEL DEBUGGING 2k26.
+            Configure championship round sequences and mission targets for ONE DAY INTRACODATHON 2k26.
           </p>
         </div>
       </div>

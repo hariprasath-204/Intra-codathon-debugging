@@ -9,8 +9,12 @@ import { WebsiteMenuItem } from "@/types";
 
 export function Navbar() {
   const pathname = usePathname();
-  const isExam = pathname?.startsWith("/exam");
-  const isAdmin = pathname?.startsWith("/admin");
+  const isHiddenRoute =
+    !pathname ||
+    pathname === "/" ||
+    pathname.startsWith("/login") ||
+    pathname.startsWith("/exam") ||
+    pathname.startsWith("/admin");
 
   const [menuItems, setMenuItems] = useState<WebsiteMenuItem[]>([]);
   const [general, setGeneral] = useState<any>(null);
@@ -20,6 +24,7 @@ export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
+    if (isHiddenRoute) return;
     fetch("/api/config", { cache: "no-store" })
       .then((r) => r.json())
       .then((data) => {
@@ -61,12 +66,9 @@ export function Navbar() {
         }
       })
       .catch(() => { });
-  }, []);
+  }, [isHiddenRoute]);
 
-  const isLanding = pathname === "/";
-  const isLogin = pathname?.startsWith("/login");
-
-  if (isExam || isAdmin || isLanding || isLogin) {
+  if (isHiddenRoute) {
     return null;
   }
 
@@ -85,9 +87,10 @@ export function Navbar() {
               )}
               {general?.eventName && (
                 <span>
-                  {(general.eventName || "NATIONAL LEVEL DEBUGGING 2k26")
-                    .replace(/\bNL\s*-\s*/gi, "NATIONAL LEVEL ")
-                    .replace(/\bNL\s+/gi, "NATIONAL LEVEL ")
+                  {(general.eventName || "ONE DAY INTRACODATHON 2k26")
+                    .replace(/\bNL\s*-\s*/gi, "ONE DAY INTRACODATHON ")
+                    .replace(/\bNL\s+/gi, "ONE DAY INTRACODATHON ")
+                    .replace(/NATIONAL\s+LEVEL\s+(?:DEBUGGING|CODATHON|CODATHAN)/gi, "ONE DAY INTRACODATHON")
                     .toUpperCase()}
                   {general?.statTeamSize ? ` • ${general.statTeamSize}-MEMBER TEAMS` : ""}
                   {general?.statDuration ? ` • ${general.statDuration} MINUTES` : ""} ✦
@@ -101,9 +104,10 @@ export function Navbar() {
               )}
               {general?.eventName && (
                 <span>
-                  {(general.eventName || "NATIONAL LEVEL DEBUGGING 2k26")
-                    .replace(/\bNL\s*-\s*/gi, "NATIONAL LEVEL ")
-                    .replace(/\bNL\s+/gi, "NATIONAL LEVEL ")
+                  {(general.eventName || "ONE DAY INTRACODATHON 2k26")
+                    .replace(/\bNL\s*-\s*/gi, "ONE DAY INTRACODATHON ")
+                    .replace(/\bNL\s+/gi, "ONE DAY INTRACODATHON ")
+                    .replace(/NATIONAL\s+LEVEL\s+(?:DEBUGGING|CODATHON|CODATHAN)/gi, "ONE DAY INTRACODATHON")
                     .toUpperCase()}
                   {general?.statTeamSize ? ` • ${general.statTeamSize}-MEMBER TEAMS` : ""}
                   {general?.statDuration ? ` • ${general.statDuration} MINUTES` : ""} ✦
@@ -133,7 +137,7 @@ export function Navbar() {
             <div className="relative h-14 w-44 sm:w-52">
               <Image
                 src="/hp-assets/debugging-gold-logo.png"
-                alt="NATIONAL LEVEL DEBUGGING 2k26"
+                alt="ONE DAY INTRACODATHON 2k26"
                 fill
                 priority
                 sizes="220px"

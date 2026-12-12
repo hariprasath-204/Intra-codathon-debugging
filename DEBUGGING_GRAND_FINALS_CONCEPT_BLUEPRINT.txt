@@ -1,9 +1,9 @@
 ====================================================================================================
-               NATIONAL LEVEL DEBUGGING CHAMPIONSHIP 2k26 — GRAND FINALS
+               ONE DAY INTRACODATHON 2k26 — GRAND FINALS
                        CORE CONCEPTUAL & ARCHITECTURAL BLUEPRINT
 ====================================================================================================
 Document Version : 3.0 (Pure Scoring & Diagnostic Metrics Edition)
-Target Event     : National Level Collegiate Debugging Championship (Grand Finals)
+Target Event     : One Day IntraCodathon Coding Championship (Grand Finals)
 Format           : 2-Member Teams | Single Computer (1-PC Rule) | Multi-Round Arena
 Platform Base    : Next.js + Monaco Editor + Cloud Compiler + Real-time Firebase State Engine
 Scoring Rule     : 100% PURE ORIGINAL POINTS ONLY (Zero Bonus Points, Zero Deductions/Penalties)
@@ -32,14 +32,14 @@ TABLE OF CONTENTS
 
 1.1 THE PROBLEM WITH TRADITIONAL CODATHONS:
    In a traditional competitive coding contest, participants receive a blank slate and must
-   write code from scratch (`int main() { ... }`). In national-level collegiate finals, this
+   write code from scratch (`int main() { ... }`). In one-day collegiate finals, this
    often tests memorized algorithms (like standard Dijkstra or Knapsack) rather than true software
    engineering, code comprehension, logical tracing, and diagnostic agility.
 
 1.2 THE DEBUGGING PHILOSOPHY:
    In a real-world software environment, engineers spend 80% of their time reading, understanding,
    and fixing existing codebases written by other people under tight deadlines.
-   Therefore, the National Level Debugging Championship transforms candidates from "Code Writers"
+   Therefore, One Day IntraCodathon transforms candidates from "Code Writers"
    into "Elite Forensic Code Investigators" (Curse Breakers).
 
 1.3 CORE RULES & RESTRICTIONS:
@@ -404,11 +404,11 @@ Every debugging problem is backed by 4 distinct classes of testcases (10 to 12 c
 10. THEMATIC PACKAGING: "THE CURSE BREAKER" & LORE INTEGRATION
 ====================================================================================================
 
-To make this National Level event iconic, memorable, and visually breathtaking, the existing
+To make this One Day IntraCodathon event iconic, memorable, and visually breathtaking, the existing
 Hogwarts/Magical aesthetic already embedded in this repository is elevated into a unified theme:
 
 10.1 THEMATIC NOMENCLATURE:
-   - Event Title       : "NATIONAL LEVEL DEBUGGING 2k26: THE CURSE BREAKER ARENA"
+   - Event Title       : "ONE DAY INTRACODATHON 2k26: THE CURSE BREAKER ARENA"
    - Coding Bugs       : "Ancient Curses & Hexes"
    - Compiling Errors  : "Spell Reversals & Wand Malfunctions"
    - Memory Leaks      : "Memory Charm Leaks (Obliviation Defects)"
@@ -426,7 +426,7 @@ Hogwarts/Magical aesthetic already embedded in this repository is elevated into 
 11. ADMIN & PROCTORING SURVEILLANCE SUITE
 ====================================================================================================
 
-In a National Level Championship, integrity must be beyond question. The platform includes:
+In a One Day IntraCodathon Championship, integrity must be beyond question. The platform includes:
 
 1. KIOSK LOCKDOWN & FULLSCREEN GATE:
    - Automatically forces full-screen mode upon entering `/exam`.

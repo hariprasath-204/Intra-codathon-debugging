@@ -6,9 +6,16 @@ import { GeneralSettings } from "@/types";
 
 export function Footer() {
   const pathname = usePathname();
+  const isHiddenRoute =
+    !pathname ||
+    pathname === "/" ||
+    pathname.startsWith("/login") ||
+    pathname.startsWith("/exam") ||
+    pathname.startsWith("/admin");
   const [general, setGeneral] = useState<GeneralSettings | null>(null);
 
   useEffect(() => {
+    if (isHiddenRoute) return;
     fetch("/api/config")
       .then((r) => r.json())
       .then((data) => {
@@ -17,10 +24,10 @@ export function Footer() {
         }
       })
       .catch(() => {});
-  }, []);
+  }, [isHiddenRoute]);
 
-  // Hide footer completely on editor/exam coding pages, admin dashboard, and login page
-  if (!pathname || pathname.startsWith("/exam") || pathname.startsWith("/admin") || pathname.startsWith("/login")) {
+  // Hide footer completely on landing, login, editor/exam coding pages, and admin dashboard
+  if (isHiddenRoute) {
     return null;
   }
 

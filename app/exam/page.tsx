@@ -373,9 +373,11 @@ export default function ExamPage() {
 
   // Single debounced violation handler for fullscreen exits, window blurs, and tab switching
   const lastViolationTimeRef = useRef<number>(0);
+  const isExamFinishingRef = useRef<boolean>(false);
 
   const handleProctorViolation = useCallback(
     (eventType: string) => {
+      if (isExamFinishingRef.current) return;
       const now = Date.now();
       // Debounce window blur, visibility change, and fullscreen exit within 1200ms
       if (now - lastViolationTimeRef.current < 1200) {
@@ -697,6 +699,8 @@ public class Main {
 
     const nextIdx = currentRoundIndex + 1;
     if (nextIdx >= sorted.length) {
+      isExamFinishingRef.current = true;
+      releaseAll();
       router.push("/exam/completed");
       return;
     }
@@ -895,6 +899,7 @@ public class Main {
       // Automatically move to the next question after brief 1.5s delay
       setTimeout(() => {
         if (isFinal) {
+          isExamFinishingRef.current = true;
           releaseAll();
           router.push("/exam/completed");
         } else if (nextQ) {
@@ -918,6 +923,7 @@ public class Main {
 
       setTimeout(() => {
         if (isFinal) {
+          isExamFinishingRef.current = true;
           releaseAll();
           router.push("/exam/completed");
         } else if (nextQ) {
@@ -971,6 +977,10 @@ public class Main {
     });
 
     try {
+      // Stagger requests across 0-3000ms so 200+ terminals don't spike /api/exam/submit at the exact same ms
+      const jitterMs = Math.floor(Math.random() * 3000);
+      await new Promise((resolve) => setTimeout(resolve, jitterMs));
+
       // 1. Autosave last typed code
       await fetch("/api/exam/autosave", {
         method: "POST",
@@ -1115,6 +1125,7 @@ public class Main {
       const nextQ = questionsList[currentIdx + 1];
 
       if (!nextQ) {
+        isExamFinishingRef.current = true;
         sessionStorage.setItem("debugging_completion", JSON.stringify(data));
         releaseAll();
         router.push("/exam/completed");
@@ -1331,7 +1342,7 @@ public class Main {
         <div className="max-w-4xl mx-auto w-full text-center space-y-3 relative z-10 pt-4">
           <div className="ww-category-badge">✦ STAGE 1: EXAMINATION BRIEFING &amp; PROTOCOLS ✦</div>
           <h1 className="text-3xl sm:text-5xl font-cinzel font-extrabold text-[#ffd700] drop-shadow-[0_2px_15px_rgba(255,215,0,0.7)]">
-            NATIONAL LEVEL DEBUGGING 2k26 Terminal Access
+            ONE DAY INTRACODATHON 2k26 Terminal Access
           </h1>
           <div className="text-xs sm:text-sm font-sans max-w-2xl mx-auto space-y-0.5 pt-1">
             <div className="text-[#ffd700] font-cinzel font-bold">
@@ -1387,10 +1398,10 @@ public class Main {
             </p>
             <div className="p-3.5 rounded-lg bg-[#0c0e15]/90 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
               <span className="text-slate-300 font-sans">
-                Maximum Allowed Violations: <strong className="text-amber-400 font-mono font-bold">{MAX_ALLOWED_VIOLATIONS}</strong>
+                Tab Switch Monitoring: <strong className="text-amber-400 font-mono font-bold">Active</strong>
               </span>
               <span className="text-[11px] text-amber-300/80 font-sans">
-                Exceeding limit flags squad for proctor review &amp; disqualification
+                All tab switches &amp; fullscreen exits are logged for proctor monitoring
               </span>
             </div>
           </div>
@@ -1486,9 +1497,9 @@ public class Main {
             </div>
 
             <div className="p-3.5 rounded-lg bg-[#0c0e15] border border-[#c5a059]/30 flex items-center justify-between text-xs font-mono">
-              <span className="text-slate-400">Recorded Violations:</span>
-              <span className={`font-bold ${tabSwitchCount >= MAX_ALLOWED_VIOLATIONS ? "text-rose-400" : "text-[#ffd700]"}`}>
-                {tabSwitchCount} / {MAX_ALLOWED_VIOLATIONS}
+              <span className="text-slate-400">Tab Switch Count:</span>
+              <span className="font-bold text-[#ffd700]">
+                {tabSwitchCount}
               </span>
             </div>
 
@@ -1990,6 +2001,7 @@ public class Main {
                           <button
                             type="button"
                             onClick={() => {
+                              isExamFinishingRef.current = true;
                               releaseAll();
                               router.push("/exam/completed");
                             }}

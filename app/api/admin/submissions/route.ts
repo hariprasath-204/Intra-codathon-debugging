@@ -282,6 +282,7 @@ export async function GET(req: Request) {
       const totalTests = totalEventTestCases;
       const isAllSolved = questionsCompleted >= totalQuestionsCount && totalPassed >= totalEventTestCases;
       const avgScore = isAllSolved ? 100 : Math.round((totalPassed / (totalTests || 1)) * 100);
+      const finalPoint = Number((avgScore / 10).toFixed(2));
 
       // Timing calculations
       const firstSubTime = subs.length > 0 ? Math.min(...subs.map((s) => s.submittedAt)) : Date.now();
@@ -309,7 +310,7 @@ export async function GET(req: Request) {
 
       const netScore = avgScore;
       const effectiveTimeSeconds = totalFinishTimeSeconds;
-      const isDisqualified = tsCount > 10;
+      const isDisqualified = false; // Monitoring-only: never disqualify teams based on tab switch count
       const totalExecutions = teamRuns.length;
 
       leaderboardRaw.push({
@@ -319,6 +320,7 @@ export async function GET(req: Request) {
         collegeName,
         solved: isAllSolved,
         score: avgScore,
+        finalPoint,
         netScore,
         questionsCompleted,
         totalQuestions: totalQuestionsCount,

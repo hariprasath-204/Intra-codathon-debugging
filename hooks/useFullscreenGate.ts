@@ -79,6 +79,7 @@ export function useFullscreenGate({
   const isAltPressedRef = useRef(false);
   const isMetaPressedRef = useRef(false);
   const lastPrtScrTimeRef = useRef<number>(0);
+  const isReleasedRef = useRef(false);
 
   // Check browser API support on client mount
   useEffect(() => {
@@ -95,6 +96,7 @@ export function useFullscreenGate({
 
   // Request Fullscreen and Keyboard Lock (Must be invoked directly by user gesture click)
   const enterFullscreen = useCallback(async (): Promise<boolean> => {
+    isReleasedRef.current = false;
     setErrorMessage(null);
     setIsBlurred(false);
     if (typeof document === "undefined") return false;
@@ -167,6 +169,10 @@ export function useFullscreenGate({
   const releaseAll = useCallback(() => {
     if (typeof window === "undefined" || typeof document === "undefined") return;
 
+    // Mark released before exiting fullscreen so the async fullscreenchange event does not count as a violation
+    isReleasedRef.current = true;
+    stageRef.current = 1;
+    setStage(1);
     isAltPressedRef.current = false;
     isMetaPressedRef.current = false;
 
@@ -194,6 +200,7 @@ export function useFullscreenGate({
 
     // 1. Fullscreen Change Handler (Exiting fullscreen = moving out of exam -> INCREASES FLAG)
     const handleFullscreenChange = () => {
+      if (isReleasedRef.current) return;
       const activeEl =
         document.fullscreenElement ||
         (document as any).webkitFullscreenElement ||
@@ -216,6 +223,7 @@ export function useFullscreenGate({
 
     // 2. Window Blur (User switches app with Alt+Tab, Win+Shift+S snipping tool, or clicks outside)
     const handleBlur = () => {
+      if (isReleasedRef.current) return;
       isAltPressedRef.current = false;
       isMetaPressedRef.current = false;
 
@@ -244,6 +252,7 @@ export function useFullscreenGate({
 
     // 3. Tab Visibility Change (User switches tabs or minimizes window)
     const handleVisibilityChange = () => {
+      if (isReleasedRef.current) return;
       isAltPressedRef.current = false;
       isMetaPressedRef.current = false;
 

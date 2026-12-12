@@ -1,5 +1,5 @@
 ================================================================================
-          NATIONAL LEVEL DEBUGGING CONTEST 2K26 - OFFICIAL EVENT RULES
+          ONE DAY INTRACODATHON 2k26 - OFFICIAL EVENT RULES
 ================================================================================
 
 1. TEAM COMPOSITION & HARDWARE RESTRICTIONS

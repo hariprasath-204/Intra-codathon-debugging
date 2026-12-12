@@ -436,16 +436,37 @@ export default function QuestionManagementPage() {
 
   // JSON Import Handlers
   const handleDownloadJsonTemplate = () => {
+    const starterCode: Record<string, string> = {};
+    const correctCode: Record<string, string> = {};
+    const errorLines: Record<string, string> = {};
+
+    if (configCppEnabled) {
+      starterCode.cpp =
+        "#include <iostream>\nusing namespace std;\nint main() {\n    int n;\n    if (cin >> n) cout << (n % 2 == 1 ? \"Even\" : \"Odd\") << endl;\n    return 0;\n}";
+      correctCode.cpp =
+        "#include <iostream>\nusing namespace std;\nint main() {\n    int n;\n    if (cin >> n) cout << (n % 2 == 0 ? \"Even\" : \"Odd\") << endl;\n    return 0;\n}";
+      errorLines.cpp = "5";
+    }
+
+    if (configJavaEnabled || !configCppEnabled) {
+      starterCode.java =
+        "import java.util.Scanner;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt();\n        System.out.println(n % 2 == 1 ? \"Even\" : \"Odd\");\n    }\n}";
+      correctCode.java =
+        "import java.util.Scanner;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt();\n        System.out.println(n % 2 == 0 ? \"Even\" : \"Odd\");\n    }\n}";
+      errorLines.java = "6";
+    }
+
     const sample = [
       {
         title: "Check Even or Odd Number",
         roundId: rounds[0]?.id || "round-1",
         roundName: rounds[0]?.name || "Round 1",
         difficulty: "Easy",
+        description: "Given an integer N, fix the buggy code so it prints \"Even\" if N is even, otherwise \"Odd\".",
+        starterCode,
+        correctCode,
+        errorLines,
         points: 10,
-        description: "Given an integer N, evaluate whether it is even or odd.",
-        inputFormat: "A single line containing an integer N.",
-        outputFormat: 'Print "Even" if N is even, otherwise print "Odd".',
         sampleTestCases: [
           {
             input: "4",
@@ -459,11 +480,7 @@ export default function QuestionManagementPage() {
             expectedOutput: "Odd",
             weight: 100
           }
-        ],
-        starterCode: {
-          cpp: "#include <iostream>\nusing namespace std;\nint main() {\n    int n;\n    if (cin >> n) cout << (n % 2 == 0 ? \"Even\" : \"Odd\") << endl;\n    return 0;\n}",
-          java: "import java.util.Scanner;\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt();\n        System.out.println(n % 2 == 0 ? \"Even\" : \"Odd\");\n    }\n}"
-        }
+        ]
       }
     ];
 
@@ -471,7 +488,7 @@ export default function QuestionManagementPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "debugging_questions_template.json";
+    link.download = "intracodathon_questions_template.json";
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -1175,7 +1192,7 @@ export default function QuestionManagementPage() {
                   Official Question Schema Template
                 </p>
                 <p className="text-[11px] text-slate-300 font-sans">
-                  Download a sample JSON file with complete question attributes, testcases, and starter templates.
+                  Download a sample JSON file containing only the exact challenge fields: title, round, difficulty, description, buggy/correct code, error lines, points, and sample/hidden test cases.
                 </p>
               </div>
               <Button
@@ -1216,7 +1233,7 @@ export default function QuestionManagementPage() {
               <textarea
                 value={jsonInput}
                 onChange={(e) => parseAndValidateJson(e.target.value)}
-                placeholder={`[\n  {\n    "title": "Problem Title",\n    "roundId": "round-1",\n    "difficulty": "Easy",\n    "description": "Problem details...",\n    "sampleTestCases": [{ "input": "4", "expectedOutput": "Even" }],\n    "hiddenTestCases": [{ "input": "7", "expectedOutput": "Odd" }]\n  }\n]`}
+                placeholder={`[\n  {\n    "title": "Problem Title",\n    "roundId": "round-1",\n    "roundName": "Round 1",\n    "difficulty": "Easy",\n    "description": "Problem description & specifications...",\n    "starterCode": { "java": "// Buggy code..." },\n    "correctCode": { "java": "// Correct code..." },\n    "errorLines": { "java": "6" },\n    "points": 10,\n    "sampleTestCases": [{ "input": "4", "expectedOutput": "Even", "explanation": "" }],\n    "hiddenTestCases": [{ "input": "7", "expectedOutput": "Odd", "weight": 100 }]\n  }\n]`}
                 rows={9}
                 className="w-full p-3 rounded-xl bg-[#06070a] border border-[#c5a059]/40 text-slate-100 font-mono text-xs focus:outline-none focus:border-[#ffd700] resize-y"
               />
@@ -1258,8 +1275,9 @@ export default function QuestionManagementPage() {
                         </p>
                       </div>
                       <div className="text-right shrink-0 font-mono text-[11px] text-slate-400 space-y-0.5">
-                        <div>Sample Cases: <strong className="text-emerald-400">{q.sampleTestCases?.length || 1}</strong></div>
-                        <div>Hidden Cases: <strong className="text-[#ffd700]">{q.hiddenTestCases?.length || 1}</strong></div>
+                        <div>Points: <strong className="text-white">{q.points || 10}</strong></div>
+                        <div>Sample Cases: <strong className="text-emerald-400">{q.sampleTestCases?.length ?? 0}</strong></div>
+                        <div>Hidden Cases: <strong className="text-[#ffd700]">{q.hiddenTestCases?.length ?? 0}</strong></div>
                       </div>
                     </div>
                   ))}

@@ -550,6 +550,7 @@ export interface LeaderboardEntry {
   collegeName: string;
   solved: boolean;
   score: number;
+  finalPoint?: number;
   netScore?: number;
   testCasesPassed: number;
   totalTestCases: number;

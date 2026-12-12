@@ -49,7 +49,7 @@ export default function AdminLoginPage() {
           <div className="relative h-14 w-48 mx-auto mb-2">
             <Image
               src="/hp-assets/debugging-gold-logo.png"
-              alt="NATIONAL LEVEL DEBUGGING 2k26"
+              alt="ONE DAY INTRACODATHON 2k26"
               fill
               priority
               sizes="192px"
@@ -62,7 +62,7 @@ export default function AdminLoginPage() {
           </div>
           <h1 className="text-2xl font-cinzel font-bold text-[#ffd700]">Event Staff Portal</h1>
           <p className="text-xs text-slate-400 font-sans">
-            Authorized sign-in for NATIONAL LEVEL DEBUGGING 2k26 Main Admin &amp; Staff Coordinators.
+            Authorized sign-in for ONE DAY INTRACODATHON 2k26 Main Admin &amp; Staff Coordinators.
           </p>
         </div>
 

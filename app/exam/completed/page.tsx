@@ -66,7 +66,7 @@ export default function ExamCompletedPage() {
   const heading = completionData?.participantHeading || "TASK COMPLETED SUCCESSFULLY!";
   const message =
     completionData?.participantMessage ||
-    "Congratulations! All test cases have passed and your final submission has been securely recorded in the NATIONAL LEVEL CODATHAN 2k26 tournament archives.";
+    "Congratulations! All test cases have passed and your final submission has been securely recorded in the ONE DAY INTRACODATHON 2k26 tournament archives.";
 
   return (
     <div className="min-h-screen bg-[#06070a] text-slate-200 flex flex-col justify-center items-center py-10 px-4 sm:px-6 lg:px-8 relative overflow-hidden">

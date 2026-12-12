@@ -109,32 +109,45 @@ export async function POST(req: Request) {
           isHidden: true,
         }));
 
+        const starterCode = {
+          cpp: item.starterCode?.cpp ? String(item.starterCode.cpp) : "",
+          java: item.starterCode?.java ? String(item.starterCode.java) : "",
+        };
+        const correctCode = {
+          cpp: item.correctCode?.cpp ? String(item.correctCode.cpp) : "",
+          java: item.correctCode?.java ? String(item.correctCode.java) : "",
+        };
+        const errorLines = {
+          cpp: item.errorLines?.cpp ? String(item.errorLines.cpp) : "",
+          java: item.errorLines?.java ? String(item.errorLines.java) : "",
+        };
+        const activeErrorLine = errorLines.java || errorLines.cpp || "";
+        const computedErrorCount =
+          activeErrorLine.split(",").map((s: string) => s.trim()).filter(Boolean).length || 2;
+
         const newQ: Question = {
           id: qId,
           title: item.title.trim(),
           roundId: item.roundId || "round-1",
           roundName: item.roundName || "Round 1",
-          difficulty: item.difficulty || "Medium",
+          difficulty: item.difficulty || "Easy",
           description: item.description.trim(),
-          constraints: Array.isArray(item.constraints)
-            ? item.constraints
-            : ["Time Limit: 2.0s", "Memory Limit: 256MB"],
-          inputFormat: (item.inputFormat || "").trim(),
-          outputFormat: (item.outputFormat || "").trim(),
+          constraints: [],
+          inputFormat: "",
+          outputFormat: "",
           sampleTestCases: sCases,
           hiddenTestCases: hCases,
-          starterCode: item.starterCode || {},
-          correctCode: item.correctCode || {},
-          errorLines: item.errorLines || {},
-          totalErrors: Number(item.totalErrors) || undefined,
-          errorChecklist: Array.isArray(item.errorChecklist) ? item.errorChecklist : [],
+          starterCode,
+          correctCode,
+          errorLines,
+          totalErrors: Number(item.totalErrors) || computedErrorCount,
           points: Number(item.points) || 10,
           visibleInput: sCases[0]?.input || "",
           visibleOutput: sCases[0]?.expectedOutput || "",
           hiddenInput: hCases[0]?.input || "",
           hiddenOutput: hCases[0]?.expectedOutput || "",
-          timeLimitSec: Number(item.timeLimitSec) || 2,
-          memoryLimitMb: Number(item.memoryLimitMb) || 256,
+          timeLimitSec: 2,
+          memoryLimitMb: 256,
           supportedLanguages: ["cpp", "java"],
           published: item.published !== undefined ? Boolean(item.published) : true,
           createdAt: Date.now() + i,

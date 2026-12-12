@@ -10,9 +10,9 @@ import { GlobalMagicalBackground } from "@/components/global-magical-background"
 import { siteConfig } from "@/config/site";
 
 export const metadata: Metadata = {
-  title: "NATIONAL LEVEL DEBUGGING 2k26",
+  title: "ONE DAY INTRACODATHON 2k26",
   description:
-    "NATIONAL LEVEL DEBUGGING 2k26 - National Level Coding Championship organized by Department of Computer Applications, Ayya Nadar Janaki Ammal College, Sivakasi.",
+    "ONE DAY INTRACODATHON 2k26 - One Day IntraCodathon Coding Championship organized by Department of Computer Applications, Ayya Nadar Janaki Ammal College, Sivakasi.",
   icons: {
     icon: [
       { url: "/icon.png" },

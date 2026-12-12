@@ -1,6 +1,6 @@
 # nl-debugging
 
-# national-level-debugging2k26
+# one-day-intracodathon-2k26
 
 # DEBUGGING 2K27 — Official Online Coding Competition Platform
 
@@ -124,3 +124,5 @@ node scripts/test-java.mjs
 - [Cloudinary Setup Guide](docs/CLOUDINARY_SETUP.md)
 - [Deployment Guide](docs/DEPLOYMENT_GUIDE.md)
 - [Testing Guide](docs/TESTING_GUIDE.md)
+
+# Intra-codathon-debugging

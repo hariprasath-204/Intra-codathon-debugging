@@ -124,8 +124,8 @@ function cleanForFirestore<T>(data: T): any {
 // Default Master Configuration
 const defaultMasterConfig: MasterEventConfig = {
   event: {
-    name: "NATIONAL LEVEL DEBUGGING 2k26",
-    description: "National Level Collegiate Coding Championship",
+    name: "ONE DAY INTRACODATHON 2k26",
+    description: "One Day IntraCodathon Coding Championship",
     date: "2026-12-10",
     registrationOpenAt: "2026-11-01T09:00:00",
     registrationCloseAt: "2026-12-09T18:00:00",
@@ -158,7 +158,7 @@ const defaultMasterConfig: MasterEventConfig = {
     provider: "Official Biometric Neural Embedding Service",
   },
   examination: {
-    title: "NATIONAL LEVEL DEBUGGING 2k26 Grand Finals",
+    title: "ONE DAY INTRACODATHON 2k26 Grand Finals",
     description: "Algorithmic Problem Solving & Optimization Network",
     durationMinutes: 0,
     allowCodeEditingAfterSubmit: false,
@@ -235,7 +235,7 @@ const defaultMasterConfig: MasterEventConfig = {
     leaderboard: true,
     participantNotifications: true,
     maintenanceMode: false,
-    maintenanceMessage: "The NATIONAL LEVEL DEBUGGING 2k26 Portal is undergoing scheduled server updates. Please stand by.",
+    maintenanceMessage: "The ONE DAY INTRACODATHON 2k26 Portal is undergoing scheduled server updates. Please stand by.",
   },
   announcements: [],
   security: {
@@ -246,7 +246,7 @@ const defaultMasterConfig: MasterEventConfig = {
     adminSessionTimeoutMinutes: 120,
   },
   general: {
-    eventName: "NATIONAL LEVEL DEBUGGING 2k26",
+    eventName: "ONE DAY INTRACODATHON 2k26",
     institutionName: "Ayya Nadar Janaki Ammal College (Autonomous)",
     departmentName: "Department of Computer Applications (MCA)",
     location: "Sivakasi - 626124, Tamil Nadu, India",
@@ -257,11 +257,11 @@ const defaultMasterConfig: MasterEventConfig = {
     timezone: "Asia/Kolkata (IST)",
 
     // Hero Section Defaults
-    heroBadge: "✦ NATIONAL LEVEL DEBUGGING ✦",
+    heroBadge: "✦ ONE DAY INTRACODATHON ✦",
     eventDateString: "DECEMBER 10, 2026",
     countdownTargetIso: "2026-12-10T09:30:00+05:30",
     heroDescription:
-      "Welcome to the official NATIONAL LEVEL DEBUGGING 2k26 examination and competitive programming arena. Two-member teams battle on a single computer under strict live biometric scrutiny.",
+      "Welcome to the official ONE DAY INTRACODATHON 2k26 examination and competitive programming arena. Two-member teams battle on a single computer under strict live biometric scrutiny.",
     countdownTitle: "✦ THE GREAT TOURNAMENT COMMENCES IN ✦",
 
     // Quick Stats Defaults
@@ -345,7 +345,7 @@ const defaultMasterConfig: MasterEventConfig = {
 
     // Arena Ready CTA
     ctaBadge: "ARENA READY",
-    ctaTitle: "Are You Ready for NATIONAL LEVEL DEBUGGING 2k26?",
+    ctaTitle: "Are You Ready for ONE DAY INTRACODATHON 2k26?",
     ctaSubtitle:
       "Ensure your 2-member squad is registered and ready to enter the live arena.",
 
@@ -622,6 +622,21 @@ let questionsCacheTimestamp = 0;
 const QUESTIONS_CACHE_TTL_MS = 15000; // 15s TTL for questions
 let roundsCacheTimestamp = 0;
 const ROUNDS_CACHE_TTL_MS = 30000; // 30s TTL for rounds
+const POLLING_LOGS_CACHE_TTL_MS = 3000; // 3s TTL for high-frequency polling queries
+let announcementsCacheTimestamp = 0;
+let announcementsCache: Announcement[] = [];
+let copyPasteLogsCacheTimestamp = 0;
+let tabSwitchLogsCacheTimestamp = 0;
+
+export async function getAllAnnouncementsAsync(): Promise<Announcement[]> {
+  const now = Date.now();
+  if (!announcementsCacheTimestamp || now - announcementsCacheTimestamp > POLLING_LOGS_CACHE_TTL_MS) {
+    const config = await getMasterConfigAsync();
+    announcementsCache = Array.isArray(config.announcements) ? config.announcements : [];
+    announcementsCacheTimestamp = now;
+  }
+  return announcementsCache;
+}
 
 export async function getMasterConfigAsync(): Promise<MasterEventConfig> {
   const now = Date.now();
@@ -638,13 +653,18 @@ export async function getMasterConfigAsync(): Promise<MasterEventConfig> {
     }
   }
 
-  // Normalize all legacy NL- prefixes to NATIONAL LEVEL
+  // Normalize all legacy NL- and NATIONAL LEVEL prefixes to ONE DAY INTRACODATHON
   const normalizeNl = (s?: string): string =>
-    s ? s.replace(/\bNL\s*-\s*/gi, "NATIONAL LEVEL ").replace(/\bNL\s+/gi, "NATIONAL LEVEL ") : "";
+    s
+      ? s
+          .replace(/\bNL\s*-\s*/gi, "ONE DAY INTRACODATHON ")
+          .replace(/\bNL\s+/gi, "ONE DAY INTRACODATHON ")
+          .replace(/NATIONAL\s+LEVEL\s+(?:DEBUGGING|CODATHON|CODATHAN)/gi, "ONE DAY INTRACODATHON")
+      : "";
 
   if (appStore.config.general) {
     if (appStore.config.general.eventName) {
-      appStore.config.general.eventName = normalizeNl(appStore.config.general.eventName) || "NATIONAL LEVEL DEBUGGING 2k26";
+      appStore.config.general.eventName = normalizeNl(appStore.config.general.eventName) || "ONE DAY INTRACODATHON 2k26";
     }
     if (appStore.config.general.heroDescription) {
       appStore.config.general.heroDescription = normalizeNl(appStore.config.general.heroDescription);
@@ -654,10 +674,10 @@ export async function getMasterConfigAsync(): Promise<MasterEventConfig> {
     }
   }
   if (appStore.config.event?.name) {
-    appStore.config.event.name = normalizeNl(appStore.config.event.name) || "NATIONAL LEVEL DEBUGGING 2k26";
+    appStore.config.event.name = normalizeNl(appStore.config.event.name) || "ONE DAY INTRACODATHON 2k26";
   }
   if (appStore.config.examination?.title) {
-    appStore.config.examination.title = normalizeNl(appStore.config.examination.title) || "NATIONAL LEVEL DEBUGGING 2k26 Grand Finals";
+    appStore.config.examination.title = normalizeNl(appStore.config.examination.title) || "ONE DAY INTRACODATHON 2k26 Grand Finals";
   }
 
   if (!Array.isArray(appStore.config.announcements)) {
@@ -1244,7 +1264,8 @@ export function recordCopyPasteLog(log: Omit<CopyPasteLog, "id">): CopyPasteLog 
 
 export async function getCopyPasteLogsAsync(teamId?: string): Promise<CopyPasteLog[]> {
   if (!appStore.copyPasteLogs) appStore.copyPasteLogs = [];
-  if (db) {
+  const now = Date.now();
+  if (db && (!copyPasteLogsCacheTimestamp || now - copyPasteLogsCacheTimestamp > POLLING_LOGS_CACHE_TTL_MS)) {
     try {
       const snap = await getDocs(collection(db, "copyPasteLogs"));
       const logs: CopyPasteLog[] = [];
@@ -1262,6 +1283,7 @@ export async function getCopyPasteLogsAsync(teamId?: string): Promise<CopyPasteL
           }
         }
       }
+      copyPasteLogsCacheTimestamp = now;
     } catch (e) {}
   }
   const all = [...appStore.copyPasteLogs].sort((a, b) => b.timestamp - a.timestamp);
@@ -1299,7 +1321,8 @@ export function recordTabSwitchLog(log: Omit<TabSwitchLog, "id">): TabSwitchLog 
 
 export async function getTabSwitchLogsAsync(teamId?: string): Promise<TabSwitchLog[]> {
   if (!appStore.tabSwitchLogs) appStore.tabSwitchLogs = [];
-  if (db) {
+  const now = Date.now();
+  if (db && (!tabSwitchLogsCacheTimestamp || now - tabSwitchLogsCacheTimestamp > POLLING_LOGS_CACHE_TTL_MS)) {
     try {
       const snap = await getDocs(collection(db, "tabSwitchLogs"));
       const logs: TabSwitchLog[] = [];
@@ -1316,6 +1339,7 @@ export async function getTabSwitchLogsAsync(teamId?: string): Promise<TabSwitchL
           }
         }
       }
+      tabSwitchLogsCacheTimestamp = now;
     } catch (e) {}
   }
   const all = [...appStore.tabSwitchLogs].sort((a, b) => b.timestamp - a.timestamp);
@@ -1401,48 +1425,46 @@ export async function evaluateSubmission(
   question: Question
 ): Promise<Submission> {
   const hiddenTests = question.hiddenTestCases || [];
-  const testResults: TestCaseResult[] = [];
-  let passedCount = 0;
+  const testResults: TestCaseResult[] = await Promise.all(
+    hiddenTests.map(async (testCase): Promise<TestCaseResult> => {
+      try {
+        const execResult = await executionQueue.enqueue(
+          submission.teamId,
+          submission.language,
+          submission.sourceCode,
+          testCase.input,
+          true, // priority job
+          question.timeLimitSec * 1000
+        );
 
-  for (const testCase of hiddenTests) {
-    try {
-      const execResult = await executionQueue.enqueue(
-        submission.teamId,
-        submission.language,
-        submission.sourceCode,
-        testCase.input,
-        true, // priority job
-        question.timeLimitSec * 1000
-      );
+        const actualTrimmed = (execResult.stdout || "").trim();
+        const expectedTrimmed = (testCase.expectedOutput || "").trim();
+        const passed = execResult.status === "success" && actualTrimmed === expectedTrimmed;
 
-      const actualTrimmed = (execResult.stdout || "").trim();
-      const expectedTrimmed = (testCase.expectedOutput || "").trim();
-      const passed = execResult.status === "success" && actualTrimmed === expectedTrimmed;
-
-      if (passed) passedCount++;
-
-      testResults.push({
-        testCaseId: testCase.id,
-        passed,
-        input: testCase.input,
-        actualOutput: actualTrimmed,
-        expectedOutput: expectedTrimmed,
-        executionTimeMs: execResult.executionTimeMs,
-        error: execResult.stderr || execResult.error,
-        isHidden: true,
-      });
-    } catch (err: any) {
-      testResults.push({
-        testCaseId: testCase.id,
-        passed: false,
-        input: testCase.input,
-        expectedOutput: testCase.expectedOutput,
-        actualOutput: "",
-        error: err.message,
-        isHidden: true,
-      });
-    }
-  }
+        return {
+          testCaseId: testCase.id,
+          passed,
+          input: testCase.input,
+          actualOutput: actualTrimmed,
+          expectedOutput: expectedTrimmed,
+          executionTimeMs: execResult.executionTimeMs,
+          error: execResult.stderr || execResult.error,
+          isHidden: true,
+        };
+      } catch (err: any) {
+        return {
+          testCaseId: testCase.id,
+          passed: false,
+          input: testCase.input,
+          expectedOutput: testCase.expectedOutput,
+          actualOutput: "",
+          error: err.message,
+          isHidden: true,
+        };
+      }
+    })
+  );
+  const passedCount = testResults.filter((r) => r.passed).length;
 
   const allPassed = hiddenTests.length > 0 && passedCount === hiddenTests.length;
   const score = Math.round((passedCount / (hiddenTests.length || 1)) * 100);

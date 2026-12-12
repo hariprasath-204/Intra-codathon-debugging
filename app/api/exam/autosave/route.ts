@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { saveCodeDraft, getCodeDraft } from "@/lib/db-store";
-import { validateSession } from "@/lib/session-lock";
+import { validateSessionAsync } from "@/lib/session-lock";
 
 export async function POST(req: Request) {
   try {
@@ -14,7 +14,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const sessionCheck = validateSession(teamId, token);
+    const sessionCheck = await validateSessionAsync(teamId, token);
     if (!sessionCheck.allowed && sessionCheck.reason === "ALREADY_LOGGED_IN") {
       return NextResponse.json(
         { success: false, code: "ALREADY_LOGGED_IN", error: sessionCheck.message },

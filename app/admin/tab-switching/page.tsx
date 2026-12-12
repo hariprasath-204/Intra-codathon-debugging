@@ -124,13 +124,13 @@ export default function AdminTabSwitchingPage() {
 
         <div className="ww-card p-4 space-y-1">
           <span className="text-[10px] font-cinzel font-bold text-[#c5a059] uppercase tracking-wider block">
-            High Severity Squads (&gt;3 Switches)
+            Monitored Squads (3+ Switches)
           </span>
-          <div className="text-2xl font-cinzel font-extrabold text-rose-400">
+          <div className="text-2xl font-cinzel font-extrabold text-amber-400">
             {teamStats.filter((t) => t.tabSwitchCount >= 3).length}
           </div>
           <span className="text-[11px] text-slate-400 font-sans">
-            Flagged for administrative proctor review
+            Logged for administrative monitoring (no disqualification)
           </span>
         </div>
 

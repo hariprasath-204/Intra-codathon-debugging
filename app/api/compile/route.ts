@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { executionQueue } from "@/lib/execution-queue";
 import { validateSession } from "@/lib/session-lock";
-import { getMasterConfig } from "@/lib/db-store";
+import { getMasterConfigAsync, getTeamAsync, appStore } from "@/lib/db-store";
 
 export async function POST(req: Request) {
   try {
-    const config = getMasterConfig();
+    const config = await getMasterConfigAsync();
 
     // Check compiler global enablement
     if (!config.compiler.enabled) {
@@ -85,6 +85,9 @@ export async function POST(req: Request) {
     }
 
     if (teamId) {
+      if (!appStore.teams.has(teamId)) {
+        await getTeamAsync(teamId);
+      }
       const sessionCheck = validateSession(teamId, token || "");
       if (!sessionCheck.allowed && sessionCheck.reason === "ALREADY_LOGGED_IN") {
         return NextResponse.json(

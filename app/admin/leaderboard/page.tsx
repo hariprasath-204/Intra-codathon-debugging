@@ -61,6 +61,7 @@ export default function AdminLeaderboardPage() {
       "Team ID",
       "Team Name",
       "College Name",
+      "Final Point (/10)",
       "Questions Completed (1st Priority)",
       "Total Questions",
       "Test Cases Passed (2nd Priority)",
@@ -87,6 +88,7 @@ export default function AdminLeaderboardPage() {
         `"${entry.teamId}"`,
         `"${entry.teamName.replace(/"/g, '""')}"`,
         `"${entry.collegeName.replace(/"/g, '""')}"`,
+        (entry.finalPoint ?? entry.score / 10).toFixed(2),
         entry.questionsCompleted || 0,
         entry.totalQuestions || 9,
         entry.testCasesPassed,
@@ -108,7 +110,7 @@ export default function AdminLeaderboardPage() {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `national_debugging_2k26_leaderboard_${Date.now()}.csv`);
+    link.setAttribute("download", `intracodathon_2k26_leaderboard_${Date.now()}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -254,9 +256,14 @@ export default function AdminLeaderboardPage() {
             </div>
 
             <div className="mt-4 space-y-1">
-              <h3 className="text-xl font-cinzel font-extrabold text-white truncate">
-                {top1.teamName}
-              </h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xl font-cinzel font-extrabold text-white truncate">
+                  {top1.teamName}
+                </h3>
+                <span className="shrink-0 px-2.5 py-0.5 rounded-full bg-[#ffd700]/20 border border-[#ffd700]/60 text-[#ffd700] font-mono text-xs font-extrabold">
+                  {(top1.finalPoint ?? top1.score / 10).toFixed(2)} / 10
+                </span>
+              </div>
               <p className="text-xs text-slate-300 font-sans truncate">{top1.collegeName}</p>
             </div>
 
@@ -306,9 +313,14 @@ export default function AdminLeaderboardPage() {
             {top2 ? (
               <>
                 <div className="mt-4 space-y-1">
-                  <h3 className="text-lg font-cinzel font-bold text-white truncate">
-                    {top2.teamName}
-                  </h3>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-lg font-cinzel font-bold text-white truncate">
+                      {top2.teamName}
+                    </h3>
+                    <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#ffd700]/15 border border-[#c5a059]/50 text-[#ffd700] font-mono text-xs font-bold">
+                      {(top2.finalPoint ?? top2.score / 10).toFixed(2)} / 10
+                    </span>
+                  </div>
                   <p className="text-xs text-slate-400 font-sans truncate">{top2.collegeName}</p>
                 </div>
 
@@ -359,9 +371,14 @@ export default function AdminLeaderboardPage() {
             {top3 ? (
               <>
                 <div className="mt-4 space-y-1">
-                  <h3 className="text-lg font-cinzel font-bold text-white truncate">
-                    {top3.teamName}
-                  </h3>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-lg font-cinzel font-bold text-white truncate">
+                      {top3.teamName}
+                    </h3>
+                    <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#ffd700]/15 border border-[#c5a059]/50 text-[#ffd700] font-mono text-xs font-bold">
+                      {(top3.finalPoint ?? top3.score / 10).toFixed(2)} / 10
+                    </span>
+                  </div>
                   <p className="text-xs text-slate-400 font-sans truncate">{top3.collegeName}</p>
                 </div>
 
@@ -429,6 +446,9 @@ export default function AdminLeaderboardPage() {
               <tr>
                 <th className="p-3.5 text-center">Rank</th>
                 <th className="p-3.5">Squad &amp; College</th>
+                <th className="p-3.5 text-center bg-[#ffd700]/10 text-[#ffd700] border-x border-[#c5a059]/30">
+                  Final Point (/10)
+                </th>
                 <th className="p-3.5 text-center bg-amber-500/5">
                   <div className="flex items-center justify-center gap-1">
                     <span>1º Solved</span>
@@ -456,7 +476,7 @@ export default function AdminLeaderboardPage() {
             <tbody className="divide-y divide-[#c5a059]/20 font-sans text-slate-300">
               {filteredLeaderboard.length === 0 ? (
                 <tr>
-                  <td colSpan={11} className="p-10 text-center text-slate-500 font-cinzel">
+                  <td colSpan={12} className="p-10 text-center text-slate-500 font-cinzel">
                     No evaluated tournament submissions match your search query.
                   </td>
                 </tr>
@@ -493,6 +513,13 @@ export default function AdminLeaderboardPage() {
                               </div>
                             </div>
                           </div>
+                        </td>
+
+                        {/* Final Point (/10) */}
+                        <td className="p-3.5 text-center font-mono bg-[#ffd700]/5 border-x border-[#c5a059]/20">
+                          <span className="px-2.5 py-1 rounded-full bg-[#ffd700]/15 border border-[#ffd700]/50 text-[#ffd700] font-extrabold text-xs">
+                            {(entry.finalPoint ?? entry.score / 10).toFixed(2)} / 10
+                          </span>
                         </td>
 
                         {/* Priority 1: Missions Completed */}
@@ -611,7 +638,7 @@ export default function AdminLeaderboardPage() {
                       {/* Expandable Per-Question Drawer */}
                       {isExpanded && entry.questionTimings && entry.questionTimings.length > 0 && (
                         <tr className="bg-[#080a10] border-b border-[#c5a059]/20">
-                          <td colSpan={11} className="p-4">
+                          <td colSpan={12} className="p-4">
                             <div className="space-y-2">
                               <div className="flex items-center justify-between text-xs font-cinzel font-bold text-[#ffd700]">
                                 <span>Detailed Mission Breakdown for {entry.teamName} ({entry.teamId})</span>
