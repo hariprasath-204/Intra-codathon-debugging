@@ -116,6 +116,167 @@ export default function AdminLeaderboardPage() {
     document.body.removeChild(link);
   };
 
+  const exportPDF = () => {
+    if (leaderboard.length === 0) return;
+
+    const roundNames =
+      leaderboard[0]?.roundPoints && leaderboard[0].roundPoints.length > 0
+        ? leaderboard[0].roundPoints.map((rp) => rp.roundName)
+        : ["Round 1"];
+
+    const PAGE_W = 595.28;
+    const PAGE_H = 841.89;
+    const MARGIN = 40;
+    const CONTENT_W = PAGE_W - MARGIN * 2;
+    const pages: string[] = [];
+    let ops: string[] = [];
+    let y = PAGE_H - MARGIN;
+
+    const esc = (str: string) =>
+      String(str)
+        .replace(/\\/g, "\\\\")
+        .replace(/\(/g, "\\(")
+        .replace(/\)/g, "\\)")
+        .replace(/[^\x20-\x7E]/g, "-");
+
+    const rect = (
+      x: number,
+      topY: number,
+      w: number,
+      h: number,
+      fill: [number, number, number] | null,
+      stroke: [number, number, number] | null,
+      lw = 0.6
+    ) => {
+      ops.push("q");
+      ops.push(`${lw} w`);
+      if (fill) ops.push(`${(fill[0] / 255).toFixed(3)} ${(fill[1] / 255).toFixed(3)} ${(fill[2] / 255).toFixed(3)} rg`);
+      if (stroke) ops.push(`${(stroke[0] / 255).toFixed(3)} ${(stroke[1] / 255).toFixed(3)} ${(stroke[2] / 255).toFixed(3)} RG`);
+      ops.push(`${x.toFixed(2)} ${(topY - h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re`);
+      ops.push(fill && stroke ? "B" : fill ? "f" : "S");
+      ops.push("Q");
+    };
+
+    const drawText = (
+      str: string,
+      x: number,
+      baseY: number,
+      font: "F1" | "F2",
+      size: number,
+      color: [number, number, number]
+    ) => {
+      ops.push("BT");
+      ops.push(`${(color[0] / 255).toFixed(3)} ${(color[1] / 255).toFixed(3)} ${(color[2] / 255).toFixed(3)} rg`);
+      ops.push(`/${font} ${size} Tf`);
+      ops.push(`1 0 0 1 ${x.toFixed(2)} ${baseY.toFixed(2)} Tm`);
+      ops.push(`(${esc(str)}) Tj`);
+      ops.push("ET");
+    };
+
+    const teamColW = 130;
+    const finalColW = 120;
+    const roundColW = (CONTENT_W - teamColW - finalColW) / roundNames.length;
+    const colWidths = [teamColW, ...roundNames.map(() => roundColW), finalColW];
+    const headers = ["Team ID", ...roundNames.map((r) => `${r} (/10)`), "Final Score (/10)"];
+    const rowH = 22;
+
+    const drawHeader = () => {
+      rect(MARGIN, y, CONTENT_W, 54, [12, 14, 21], [197, 160, 89], 1.4);
+      drawText("ONE DAY INTRACODATHON 2k26", MARGIN + 14, y - 20, "F2", 9, [231, 202, 122]);
+      drawText("Official Leaderboard Scores", MARGIN + 14, y - 40, "F2", 15, [255, 215, 0]);
+      y -= 68;
+
+      let x = MARGIN;
+      headers.forEach((h, i) => {
+        rect(x, y, colWidths[i], rowH, [15, 23, 42], [51, 65, 85], 0.6);
+        drawText(h, x + 8, y - 15, "F2", 9, [255, 215, 0]);
+        x += colWidths[i];
+      });
+      y -= rowH;
+    };
+
+    drawHeader();
+
+    leaderboard.forEach((entry, idx) => {
+      if (y - rowH < MARGIN + 16) {
+        pages.push(ops.join("\n"));
+        ops = [];
+        y = PAGE_H - MARGIN;
+        drawHeader();
+      }
+
+      const bg: [number, number, number] = idx % 2 === 1 ? [248, 250, 252] : [255, 255, 255];
+      const roundVals = roundNames.map((rName) => {
+        const found = entry.roundPoints?.find((rp) => rp.roundName === rName);
+        return found ? found.point.toFixed(2) : "0.00";
+      });
+      const finalVal = `${(entry.finalPoint ?? entry.score / 10).toFixed(2)} / 10`;
+      const rowCells = [entry.teamId, ...roundVals, finalVal];
+
+      let x = MARGIN;
+      rowCells.forEach((val, cIdx) => {
+        const isFinal = cIdx === rowCells.length - 1;
+        rect(x, y, colWidths[cIdx], rowH, isFinal ? [254, 243, 199] : bg, [203, 213, 225], 0.5);
+        drawText(
+          val,
+          x + 8,
+          y - 15,
+          cIdx === 0 || isFinal ? "F2" : "F1",
+          9,
+          isFinal ? [146, 64, 14] : [30, 41, 59]
+        );
+        x += colWidths[cIdx];
+      });
+      y -= rowH;
+    });
+
+    pages.push(ops.join("\n"));
+
+    const objects: string[] = [];
+    const addObj = (body: string) => {
+      objects.push(body);
+      return objects.length;
+    };
+    const f1 = addObj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+    const f2 = addObj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>");
+    const pagesObjPlaceholder = addObj("");
+    const pageIds: number[] = [];
+
+    for (const content of pages) {
+      const contentId = addObj(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+      const pageId = addObj(
+        `<< /Type /Page /Parent ${pagesObjPlaceholder} 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${contentId} 0 R >>`
+      );
+      pageIds.push(pageId);
+    }
+
+    objects[pagesObjPlaceholder - 1] = `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageIds.length} >>`;
+    const catalogId = addObj(`<< /Type /Catalog /Pages ${pagesObjPlaceholder} 0 R >>`);
+
+    let pdf = "%PDF-1.4\n";
+    const offsets: number[] = [0];
+    for (let i = 0; i < objects.length; i++) {
+      offsets.push(pdf.length);
+      pdf += `${i + 1} 0 obj\n${objects[i]}\nendobj\n`;
+    }
+    const xrefStart = pdf.length;
+    pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+    for (let i = 1; i <= objects.length; i++) {
+      pdf += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
+    }
+    pdf += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`;
+
+    const blob = new Blob([pdf], { type: "application/pdf" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `intracodathon_2k26_leaderboard_${Date.now()}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   const getRankBadge = (rank: number) => {
     if (rank === 1) {
       return (
@@ -182,6 +343,16 @@ export default function AdminLeaderboardPage() {
           >
             <Download className="w-3.5 h-3.5 text-[#ffd700]" />
             <span>EXPORT CSV</span>
+          </button>
+
+          <button
+            onClick={exportPDF}
+            disabled={leaderboard.length === 0}
+            className="btn-ww-secondary !py-2 !px-3.5 text-xs flex items-center gap-1.5 disabled:opacity-50"
+            title="Download Team ID, Rounds Point, and Final Score (/10) as PDF"
+          >
+            <Download className="w-3.5 h-3.5 text-[#ffd700]" />
+            <span>EXPORT PDF</span>
           </button>
 
           <Link

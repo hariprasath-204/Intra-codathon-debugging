@@ -551,6 +551,7 @@ export interface LeaderboardEntry {
   solved: boolean;
   score: number;
   finalPoint?: number;
+  roundPoints?: { roundName: string; point: number }[];
   netScore?: number;
   testCasesPassed: number;
   totalTestCases: number;

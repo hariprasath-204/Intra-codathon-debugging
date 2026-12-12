@@ -23,17 +23,20 @@ export async function GET(req: Request) {
 
     // Build question map and calculate total test cases dynamically across active event questions in Firebase
     const questionTestsMap = new Map<string, { title: string; hiddenCount: number; totalErrors: number; roundName?: string; difficulty?: string }>();
+    const roundTotalTestsMap = new Map<string, number>();
     let totalEventTestCases = 0;
 
     for (const q of activeQuestions) {
       const hiddenCount = Array.isArray(q.hiddenTestCases) ? q.hiddenTestCases.length : 0;
+      const rName = q.roundName || "Round 1";
       questionTestsMap.set(q.id, {
         title: q.title,
         hiddenCount,
         totalErrors: q.totalErrors || 2,
-        roundName: q.roundName || "Round 1",
+        roundName: rName,
         difficulty: q.difficulty || "Easy",
       });
+      roundTotalTestsMap.set(rName, (roundTotalTestsMap.get(rName) || 0) + hiddenCount);
       totalEventTestCases += hiddenCount;
     }
 
@@ -284,6 +287,21 @@ export async function GET(req: Request) {
       const avgScore = isAllSolved ? 100 : Math.round((totalPassed / (totalTests || 1)) * 100);
       const finalPoint = Number((avgScore / 10).toFixed(2));
 
+      // Compute per-round points (/10)
+      const roundPassedMap = new Map<string, number>();
+      for (const qt of questionTimings) {
+        const rName = questionTestsMap.get(qt.questionId)?.roundName || "Round 1";
+        roundPassedMap.set(rName, (roundPassedMap.get(rName) || 0) + (qt.passedCount || 0));
+      }
+      const roundPoints = Array.from(roundTotalTestsMap.entries()).map(([roundName, rTotal]) => {
+        const rPassed = Math.min(rTotal, roundPassedMap.get(roundName) || 0);
+        const rScore = rTotal > 0 ? Math.round((rPassed / rTotal) * 100) : 0;
+        return {
+          roundName,
+          point: Number((rScore / 10).toFixed(2)),
+        };
+      });
+
       // Timing calculations
       const firstSubTime = subs.length > 0 ? Math.min(...subs.map((s) => s.submittedAt)) : Date.now();
       const lastSubTime = subs.length > 0 ? Math.max(...subs.map((s) => s.submittedAt)) : Date.now();
@@ -321,6 +339,7 @@ export async function GET(req: Request) {
         solved: isAllSolved,
         score: avgScore,
         finalPoint,
+        roundPoints,
         netScore,
         questionsCompleted,
         totalQuestions: totalQuestionsCount,
