@@ -1,7 +1,7 @@
 import { ExecutionResult } from "@/types";
 
 const API_URL = process.env.ONLINECOMPILER_API_URL || "https://api.onlinecompiler.io/api/v2/piston/execute";
-const DEFAULT_KEY = "ccb79ad09699924cb025d0ba0b6690ed";
+const DEFAULT_KEY = process.env.ONLINECOMPILER_API_KEY || "98e73ee5a4a2455165b2e2a64f5929d9";
 
 function sanitizeKey(k?: string): string {
   if (!k) return DEFAULT_KEY;

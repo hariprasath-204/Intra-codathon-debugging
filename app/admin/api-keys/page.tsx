@@ -36,8 +36,8 @@ export default function ApiKeysManagementPage() {
           const keysObj: ApiKeysConfig = data.config.apiKeys;
           // Ensure onlineCompilerKeys array exists
           if (!keysObj.onlineCompilerKeys || keysObj.onlineCompilerKeys.length === 0) {
-            keysObj.onlineCompilerKeys = ["a6ed2c1539a350079a242c2c2deecc36"];
-            keysObj.onlineCompilerKeysMasked = [maskKey("a6ed2c1539a350079a242c2c2deecc36")];
+            keysObj.onlineCompilerKeys = ["98e73ee5a4a2455165b2e2a64f5929d9"];
+            keysObj.onlineCompilerKeysMasked = [maskKey("98e73ee5a4a2455165b2e2a64f5929d9")];
           }
           if (!keysObj.onlineCompilerKeysMasked) {
             keysObj.onlineCompilerKeysMasked = keysObj.onlineCompilerKeys.map(maskKey);
@@ -196,7 +196,7 @@ export default function ApiKeysManagementPage() {
     );
   }
 
-  const keys = config.onlineCompilerKeys || ["a6ed2c1539a350079a242c2c2deecc36"];
+  const keys = config.onlineCompilerKeys || ["98e73ee5a4a2455165b2e2a64f5929d9"];
   const maskedKeys = config.onlineCompilerKeysMasked || keys.map(maskKey);
   const activeIdx = config.activeKeyIndex || 0;
 

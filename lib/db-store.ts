@@ -185,12 +185,12 @@ const defaultMasterConfig: MasterEventConfig = {
   },
   apiKeys: {
     onlineCompilerKeys: [
-      process.env.ONLINECOMPILER_API_KEY || "ccb79ad09699924cb025d0ba0b6690ed",
+      process.env.ONLINECOMPILER_API_KEY || "98e73ee5a4a2455165b2e2a64f5929d9",
     ],
     onlineCompilerKeysMasked: [
-      "ccb79ad0••••••••••••••••••••••••b6690ed",
+      "98e73ee5••••••••••••••••••••••••f5929d9",
     ],
-    onlineCompilerKeyMasked: "ccb79ad0••••••••••••••••••••••••b6690ed",
+    onlineCompilerKeyMasked: "98e73ee5••••••••••••••••••••••••f5929d9",
     onlineCompilerUrl: "https://api.onlinecompiler.io/api/v2/piston/execute",
     activeKeyIndex: 0,
     adminSecretKeyMasked: "admin••••",
@@ -506,16 +506,31 @@ function mergeMasterConfig(base: MasterEventConfig, remote: Partial<MasterEventC
       durationMinutes: Number(remote.examination?.durationMinutes ?? remote.timerSettings?.totalEventMinutes ?? remote.event?.durationMinutes ?? base.examination?.durationMinutes ?? 0),
     },
     compiler: mergedCompiler,
-    apiKeys: {
-      ...base.apiKeys,
-      ...(remote.apiKeys || {}),
-      onlineCompilerKeys: (
+    apiKeys: (() => {
+      const primaryKey = process.env.ONLINECOMPILER_API_KEY || "98e73ee5a4a2455165b2e2a64f5929d9";
+      const legacyKeys = new Set([
+        "",
+        "your_onlinecompiler_api_key_here",
+        "ccb79ad09699924cb025d0ba0b6690ed",
+        "a6ed2c1539a350079a242c2c2deecc36",
+      ]);
+      const rawKeys =
         Array.isArray(remote.apiKeys?.onlineCompilerKeys) && remote.apiKeys.onlineCompilerKeys.length > 0
-          ? remote.apiKeys.onlineCompilerKeys.map((k) => (!k || k === "your_onlinecompiler_api_key_here" ? "ccb79ad09699924cb025d0ba0b6690ed" : k))
-          : ["ccb79ad09699924cb025d0ba0b6690ed"]
-      ),
-      onlineCompilerUrl: remote.apiKeys?.onlineCompilerUrl || "https://api.onlinecompiler.io/api/v2/piston/execute",
-    },
+          ? remote.apiKeys.onlineCompilerKeys.map((k) => (legacyKeys.has(k) ? primaryKey : k))
+          : [primaryKey];
+      const uniqueKeys = Array.from(new Set(rawKeys));
+      const maskedKeys = uniqueKeys.map((k) =>
+        k && k.length >= 10 ? k.slice(0, 8) + "••••••••••••••••••••••••" + k.slice(-6) : "••••••••••••"
+      );
+      return {
+        ...base.apiKeys,
+        ...(remote.apiKeys || {}),
+        onlineCompilerKeys: uniqueKeys,
+        onlineCompilerKeysMasked: maskedKeys,
+        onlineCompilerKeyMasked: maskedKeys[0] || base.apiKeys.onlineCompilerKeyMasked,
+        onlineCompilerUrl: remote.apiKeys?.onlineCompilerUrl || "https://api.onlinecompiler.io/api/v2/piston/execute",
+      };
+    })(),
     watermark: mergedWatermark,
     features: mergedFeatures,
     security: { ...base.security, ...(remote.security || {}) },

@@ -37,7 +37,6 @@ interface HiddenCaseItem {
   id: string;
   input: string;
   expectedOutput: string;
-  weight?: number;
   isHidden: boolean;
 }
 
@@ -100,9 +99,6 @@ export default function QuestionManagementPage() {
   const [configCppEnabled, setConfigCppEnabled] = useState<boolean>(false);
   const [configJavaEnabled, setConfigJavaEnabled] = useState<boolean>(true);
 
-  // Points
-  const [points, setPoints] = useState<number>(10);
-
   // Multi-Testcases: Visible / Sample
   const [sampleTestCases, setSampleTestCases] = useState<SampleCaseItem[]>([
     { id: "s-1", input: "", expectedOutput: "", explanation: "", isHidden: false },
@@ -110,7 +106,7 @@ export default function QuestionManagementPage() {
 
   // Multi-Testcases: Hidden Evaluation
   const [hiddenTestCases, setHiddenTestCases] = useState<HiddenCaseItem[]>([
-    { id: "h-1", input: "", expectedOutput: "", weight: 100, isHidden: true },
+    { id: "h-1", input: "", expectedOutput: "", isHidden: true },
   ]);
 
   // JSON Import Modal States
@@ -174,12 +170,11 @@ export default function QuestionManagementPage() {
     setCorrectJava("");
     setErrorLinesCpp("");
     setErrorLinesJava("");
-    setPoints(10);
     setSampleTestCases([
       { id: "s-1", input: "", expectedOutput: "", explanation: "", isHidden: false },
     ]);
     setHiddenTestCases([
-      { id: "h-1", input: "", expectedOutput: "", weight: 100, isHidden: true },
+      { id: "h-1", input: "", expectedOutput: "", isHidden: true },
     ]);
     if (rounds.length > 0) {
       setRoundId(rounds[0].id);
@@ -201,7 +196,6 @@ export default function QuestionManagementPage() {
     setCorrectJava(q.correctCode?.java || "");
     setErrorLinesCpp(q.errorLines?.cpp || "");
     setErrorLinesJava(q.errorLines?.java || "");
-    setPoints(q.points || 10);
 
     // Multi sample test cases
     if (Array.isArray(q.sampleTestCases) && q.sampleTestCases.length > 0) {
@@ -233,7 +227,6 @@ export default function QuestionManagementPage() {
           id: tc.id || `h-${idx + 1}`,
           input: tc.input || "",
           expectedOutput: tc.expectedOutput || "",
-          weight: tc.weight !== undefined ? tc.weight : 100,
           isHidden: true,
         }))
       );
@@ -243,7 +236,6 @@ export default function QuestionManagementPage() {
           id: "h-1",
           input: q.hiddenInput || "",
           expectedOutput: q.hiddenOutput || "",
-          weight: 100,
           isHidden: true,
         },
       ]);
@@ -300,7 +292,6 @@ export default function QuestionManagementPage() {
         id: `h-${Date.now()}-${prev.length + 1}`,
         input: "",
         expectedOutput: "",
-        weight: 100,
         isHidden: true,
       },
     ]);
@@ -313,7 +304,7 @@ export default function QuestionManagementPage() {
 
   const updateHiddenTestCase = (
     index: number,
-    field: "input" | "expectedOutput" | "weight",
+    field: "input" | "expectedOutput",
     value: any
   ) => {
     setHiddenTestCases((prev) =>
@@ -346,7 +337,6 @@ export default function QuestionManagementPage() {
         id: tc.id || `hidden-${Date.now()}-${idx + 1}`,
         input: tc.input || "",
         expectedOutput: tc.expectedOutput || "",
-        weight: Number(tc.weight) || 100,
         isHidden: true,
       }));
 
@@ -360,7 +350,6 @@ export default function QuestionManagementPage() {
         roundName,
         difficulty,
         description: description.trim(),
-        points: Number(points) || 10,
         starterCode: {
           cpp: starterCpp,
           java: starterJava,
@@ -466,7 +455,6 @@ export default function QuestionManagementPage() {
         starterCode,
         correctCode,
         errorLines,
-        points: 10,
         sampleTestCases: [
           {
             input: "4",
@@ -477,8 +465,7 @@ export default function QuestionManagementPage() {
         hiddenTestCases: [
           {
             input: "7",
-            expectedOutput: "Odd",
-            weight: 100
+            expectedOutput: "Odd"
           }
         ]
       }
@@ -835,21 +822,6 @@ export default function QuestionManagementPage() {
             )}
           </div>
 
-          {/* Points */}
-          <div>
-            <label className="block text-xs font-bold text-[#e7ca7a] font-cinzel mb-1.5 uppercase tracking-wider">
-              Points Awarded
-            </label>
-            <input
-              type="number"
-              min={1}
-              max={100}
-              value={points}
-              onChange={(e) => setPoints(parseInt(e.target.value) || 10)}
-              className="w-32 px-3 py-2 rounded-xl bg-[#06070a] border border-[#c5a059]/40 text-[#ffd700] text-sm font-mono font-bold focus:border-[#ffd700] focus:ring-1 focus:ring-[#ffd700]/30 focus:outline-none transition-all shadow-inner"
-            />
-          </div>
-
           {/* Multi-TestCase Section */}
           <div className="space-y-6 pt-2">
             {/* Visible / Sample Test Cases */}
@@ -1016,22 +988,6 @@ export default function QuestionManagementPage() {
                         />
                       </div>
                     </div>
-
-                    <div className="flex items-center gap-3">
-                      <label className="text-[11px] font-semibold text-slate-400 font-cinzel">
-                        Case Points / Weight:
-                      </label>
-                      <input
-                        type="number"
-                        min={1}
-                        max={100}
-                        value={tc.weight !== undefined ? tc.weight : 100}
-                        onChange={(e) =>
-                          updateHiddenTestCase(idx, "weight", parseInt(e.target.value) || 0)
-                        }
-                        className="w-24 px-2 py-1 rounded bg-[#0c0e15] border border-rose-500/30 text-rose-300 text-xs font-mono font-bold focus:border-rose-400 focus:outline-none"
-                      />
-                    </div>
                   </div>
                 ))}
               </div>
@@ -1086,7 +1042,6 @@ export default function QuestionManagementPage() {
                     <th className="py-3.5 px-4">Round</th>
                     <th className="py-3.5 px-4">Difficulty</th>
                     <th className="py-3.5 px-4">Test Cases</th>
-                    <th className="py-3.5 px-4">Points</th>
                     <th className="py-3.5 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
@@ -1130,9 +1085,6 @@ export default function QuestionManagementPage() {
                             <span className="text-slate-600">|</span>
                             <span className="text-rose-400 font-semibold">{hiddenCount} Hidden</span>
                           </div>
-                        </td>
-                        <td className="py-3.5 px-4 text-[#e7ca7a] font-bold font-mono">
-                          {q.points || 10} pts
                         </td>
                         <td className="py-3.5 px-4 text-right space-x-2">
                           <Button
@@ -1192,7 +1144,7 @@ export default function QuestionManagementPage() {
                   Official Question Schema Template
                 </p>
                 <p className="text-[11px] text-slate-300 font-sans">
-                  Download a sample JSON file containing only the exact challenge fields: title, round, difficulty, description, buggy/correct code, error lines, points, and sample/hidden test cases.
+                  Download a sample JSON file containing only the exact challenge fields: title, round, difficulty, description, buggy/correct code, error lines, and sample/hidden test cases.
                 </p>
               </div>
               <Button
@@ -1233,7 +1185,7 @@ export default function QuestionManagementPage() {
               <textarea
                 value={jsonInput}
                 onChange={(e) => parseAndValidateJson(e.target.value)}
-                placeholder={`[\n  {\n    "title": "Problem Title",\n    "roundId": "round-1",\n    "roundName": "Round 1",\n    "difficulty": "Easy",\n    "description": "Problem description & specifications...",\n    "starterCode": { "java": "// Buggy code..." },\n    "correctCode": { "java": "// Correct code..." },\n    "errorLines": { "java": "6" },\n    "points": 10,\n    "sampleTestCases": [{ "input": "4", "expectedOutput": "Even", "explanation": "" }],\n    "hiddenTestCases": [{ "input": "7", "expectedOutput": "Odd", "weight": 100 }]\n  }\n]`}
+                placeholder={`[\n  {\n    "title": "Problem Title",\n    "roundId": "round-1",\n    "roundName": "Round 1",\n    "difficulty": "Easy",\n    "description": "Problem description & specifications...",\n    "starterCode": { "java": "// Buggy code..." },\n    "correctCode": { "java": "// Correct code..." },\n    "errorLines": { "java": "6" },\n    "sampleTestCases": [{ "input": "4", "expectedOutput": "Even", "explanation": "" }],\n    "hiddenTestCases": [{ "input": "7", "expectedOutput": "Odd" }]\n  }\n]`}
                 rows={9}
                 className="w-full p-3 rounded-xl bg-[#06070a] border border-[#c5a059]/40 text-slate-100 font-mono text-xs focus:outline-none focus:border-[#ffd700] resize-y"
               />
@@ -1275,7 +1227,6 @@ export default function QuestionManagementPage() {
                         </p>
                       </div>
                       <div className="text-right shrink-0 font-mono text-[11px] text-slate-400 space-y-0.5">
-                        <div>Points: <strong className="text-white">{q.points || 10}</strong></div>
                         <div>Sample Cases: <strong className="text-emerald-400">{q.sampleTestCases?.length ?? 0}</strong></div>
                         <div>Hidden Cases: <strong className="text-[#ffd700]">{q.hiddenTestCases?.length ?? 0}</strong></div>
                       </div>

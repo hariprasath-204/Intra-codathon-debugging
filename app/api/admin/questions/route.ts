@@ -97,7 +97,6 @@ export async function POST(req: Request) {
             id: `h-${Date.now()}-${i}-1`,
             input: String(item.hiddenInput || "").trim(),
             expectedOutput: String(item.hiddenOutput || "").trim(),
-            weight: 100,
             isHidden: true,
           }];
         }
@@ -105,7 +104,6 @@ export async function POST(req: Request) {
           id: hc.id || `h-${Date.now()}-${i}-${hcIdx + 1}`,
           input: String(hc.input !== undefined ? hc.input : "").trim(),
           expectedOutput: String(hc.expectedOutput !== undefined ? hc.expectedOutput : "").trim(),
-          weight: Number(hc.weight) || 100,
           isHidden: true,
         }));
 
@@ -141,7 +139,6 @@ export async function POST(req: Request) {
           correctCode,
           errorLines,
           totalErrors: Number(item.totalErrors) || computedErrorCount,
-          points: Number(item.points) || 10,
           visibleInput: sCases[0]?.input || "",
           visibleOutput: sCases[0]?.expectedOutput || "",
           hiddenInput: hCases[0]?.input || "",
@@ -246,7 +243,6 @@ export async function POST(req: Request) {
           input: (body.hiddenInput || "").trim(),
           expectedOutput: (body.hiddenOutput || "").trim(),
           isHidden: true,
-          weight: 100,
         },
       ];
     }
@@ -268,7 +264,6 @@ export async function POST(req: Request) {
       errorLines: body.errorLines || {},
       totalErrors: Number(body.totalErrors) || undefined,
       errorChecklist: Array.isArray(body.errorChecklist) ? body.errorChecklist : [],
-      points: Number(body.points) || 10,
       visibleInput: body.visibleInput !== undefined ? body.visibleInput : finalSampleTestCases[0]?.input || "",
       visibleOutput: body.visibleOutput !== undefined ? body.visibleOutput : finalSampleTestCases[0]?.expectedOutput || "",
       hiddenInput: body.hiddenInput !== undefined ? body.hiddenInput : finalHiddenTestCases[0]?.input || "",
