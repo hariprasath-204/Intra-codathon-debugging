@@ -23,6 +23,7 @@ import { LeaderboardEntry } from "@/types";
 
 export default function AdminLeaderboardPage() {
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [questionsMeta, setQuestionsMeta] = useState<{ id: string; title: string; label: string }[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [expandedTimings, setExpandedTimings] = useState<Record<string, boolean>>({});
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -34,6 +35,7 @@ export default function AdminLeaderboardPage() {
       const json = await res.json();
       if (json.success) {
         setLeaderboard(json.leaderboard || []);
+        setQuestionsMeta(Array.isArray(json.questions) ? json.questions : []);
       }
     } catch (e) {
       console.error(e);
@@ -116,21 +118,10 @@ export default function AdminLeaderboardPage() {
     document.body.removeChild(link);
   };
 
-  const exportPDF = () => {
-    if (leaderboard.length === 0) return;
-
-    const roundNames =
-      leaderboard[0]?.roundPoints && leaderboard[0].roundPoints.length > 0
-        ? leaderboard[0].roundPoints.map((rp) => rp.roundName)
-        : ["Round 1"];
-
-    const PAGE_W = 595.28;
-    const PAGE_H = 841.89;
-    const MARGIN = 40;
-    const CONTENT_W = PAGE_W - MARGIN * 2;
+  const createPdfHelpers = (pageW: number, pageH: number, margin: number) => {
     const pages: string[] = [];
     let ops: string[] = [];
-    let y = PAGE_H - MARGIN;
+    let y = pageH - margin;
 
     const esc = (str: string) =>
       String(str)
@@ -173,6 +164,86 @@ export default function AdminLeaderboardPage() {
       ops.push("ET");
     };
 
+    const flushPage = () => {
+      pages.push(ops.join("\n"));
+      ops = [];
+      y = pageH - margin;
+    };
+
+    const download = (filename: string) => {
+      if (ops.length > 0) pages.push(ops.join("\n"));
+
+      const objects: string[] = [];
+      const addObj = (body: string) => {
+        objects.push(body);
+        return objects.length;
+      };
+      const f1 = addObj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+      const f2 = addObj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>");
+      const pagesObjPlaceholder = addObj("");
+      const pageIds: number[] = [];
+
+      for (const content of pages) {
+        const contentId = addObj(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+        const pageId = addObj(
+          `<< /Type /Page /Parent ${pagesObjPlaceholder} 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${contentId} 0 R >>`
+        );
+        pageIds.push(pageId);
+      }
+
+      objects[pagesObjPlaceholder - 1] = `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageIds.length} >>`;
+      const catalogId = addObj(`<< /Type /Catalog /Pages ${pagesObjPlaceholder} 0 R >>`);
+
+      let pdf = "%PDF-1.4\n";
+      const offsets: number[] = [0];
+      for (let i = 0; i < objects.length; i++) {
+        offsets.push(pdf.length);
+        pdf += `${i + 1} 0 obj\n${objects[i]}\nendobj\n`;
+      }
+      const xrefStart = pdf.length;
+      pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+      for (let i = 1; i <= objects.length; i++) {
+        pdf += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
+      }
+      pdf += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`;
+
+      const blob = new Blob([pdf], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    };
+
+    return {
+      rect,
+      drawText,
+      flushPage,
+      download,
+      getY: () => y,
+      setY: (nextY: number) => {
+        y = nextY;
+      },
+    };
+  };
+
+  const exportPDF = () => {
+    if (leaderboard.length === 0) return;
+
+    const roundNames =
+      leaderboard[0]?.roundPoints && leaderboard[0].roundPoints.length > 0
+        ? leaderboard[0].roundPoints.map((rp) => rp.roundName)
+        : ["Round 1"];
+
+    const PAGE_W = 595.28;
+    const PAGE_H = 841.89;
+    const MARGIN = 40;
+    const CONTENT_W = PAGE_W - MARGIN * 2;
+    const doc = createPdfHelpers(PAGE_W, PAGE_H, MARGIN);
+
     const teamColW = 130;
     const finalColW = 120;
     const roundColW = (CONTENT_W - teamColW - finalColW) / roundNames.length;
@@ -181,30 +252,30 @@ export default function AdminLeaderboardPage() {
     const rowH = 22;
 
     const drawHeader = () => {
-      rect(MARGIN, y, CONTENT_W, 54, [12, 14, 21], [197, 160, 89], 1.4);
-      drawText("ONE DAY INTRACODATHON 2k26", MARGIN + 14, y - 20, "F2", 9, [231, 202, 122]);
-      drawText("Official Leaderboard Scores", MARGIN + 14, y - 40, "F2", 15, [255, 215, 0]);
+      let y = doc.getY();
+      doc.rect(MARGIN, y, CONTENT_W, 54, [12, 14, 21], [197, 160, 89], 1.4);
+      doc.drawText("ONE DAY INTRACODATHON 2k26", MARGIN + 14, y - 20, "F2", 9, [231, 202, 122]);
+      doc.drawText("Official Leaderboard Scores", MARGIN + 14, y - 40, "F2", 15, [255, 215, 0]);
       y -= 68;
 
       let x = MARGIN;
       headers.forEach((h, i) => {
-        rect(x, y, colWidths[i], rowH, [15, 23, 42], [51, 65, 85], 0.6);
-        drawText(h, x + 8, y - 15, "F2", 9, [255, 215, 0]);
+        doc.rect(x, y, colWidths[i], rowH, [15, 23, 42], [51, 65, 85], 0.6);
+        doc.drawText(h, x + 8, y - 15, "F2", 9, [255, 215, 0]);
         x += colWidths[i];
       });
-      y -= rowH;
+      doc.setY(y - rowH);
     };
 
     drawHeader();
 
     leaderboard.forEach((entry, idx) => {
-      if (y - rowH < MARGIN + 16) {
-        pages.push(ops.join("\n"));
-        ops = [];
-        y = PAGE_H - MARGIN;
+      if (doc.getY() - rowH < MARGIN + 16) {
+        doc.flushPage();
         drawHeader();
       }
 
+      const y = doc.getY();
       const bg: [number, number, number] = idx % 2 === 1 ? [248, 250, 252] : [255, 255, 255];
       const roundVals = roundNames.map((rName) => {
         const found = entry.roundPoints?.find((rp) => rp.roundName === rName);
@@ -216,8 +287,8 @@ export default function AdminLeaderboardPage() {
       let x = MARGIN;
       rowCells.forEach((val, cIdx) => {
         const isFinal = cIdx === rowCells.length - 1;
-        rect(x, y, colWidths[cIdx], rowH, isFinal ? [254, 243, 199] : bg, [203, 213, 225], 0.5);
-        drawText(
+        doc.rect(x, y, colWidths[cIdx], rowH, isFinal ? [254, 243, 199] : bg, [203, 213, 225], 0.5);
+        doc.drawText(
           val,
           x + 8,
           y - 15,
@@ -227,54 +298,123 @@ export default function AdminLeaderboardPage() {
         );
         x += colWidths[cIdx];
       });
-      y -= rowH;
+      doc.setY(y - rowH);
     });
 
-    pages.push(ops.join("\n"));
+    doc.download(`intracodathon_2k26_leaderboard_${Date.now()}.pdf`);
+  };
 
-    const objects: string[] = [];
-    const addObj = (body: string) => {
-      objects.push(body);
-      return objects.length;
+  const exportTeamMatrixPDF = () => {
+    if (leaderboard.length === 0) return;
+
+    const sortedTeams = [...leaderboard].sort((a, b) =>
+      a.teamId.localeCompare(b.teamId, undefined, { numeric: true, sensitivity: "base" })
+    );
+
+    const maxTimingsLen = sortedTeams.reduce(
+      (max, entry) => Math.max(max, entry.questionTimings?.length || 0),
+      0
+    );
+    const questionCount =
+      questionsMeta.length > 0
+        ? questionsMeta.length
+        : Math.max(1, sortedTeams[0]?.totalQuestions || maxTimingsLen || 1);
+
+    const questionLabels =
+      questionsMeta.length > 0
+        ? questionsMeta.map((q) => q.label)
+        : Array.from({ length: questionCount }, (_, i) => `Q${i + 1}`);
+
+    // Landscape A4 so Team ID, Q1..Qn times, Testcases, Bug Clear, and Total Score fit cleanly
+    const PAGE_W = 841.89;
+    const PAGE_H = 595.28;
+    const MARGIN = 28;
+    const CONTENT_W = PAGE_W - MARGIN * 2;
+    const doc = createPdfHelpers(PAGE_W, PAGE_H, MARGIN);
+
+    const teamColW = 78;
+    const tcColW = 68;
+    const bugColW = 68;
+    const scoreColW = 74;
+    const qColW = Math.max(
+      36,
+      (CONTENT_W - teamColW - tcColW - bugColW - scoreColW) / questionCount
+    );
+    const colWidths = [
+      teamColW,
+      ...questionLabels.map(() => qColW),
+      tcColW,
+      bugColW,
+      scoreColW,
+    ];
+    const headers = [
+      "Team ID",
+      ...questionLabels.map((l) => `${l} Time`),
+      "TC Passed",
+      "Bug Cleared",
+      "Total Score",
+    ];
+    const rowH = 20;
+    const fontSize = questionCount > 10 ? 7 : 8;
+
+    const drawHeader = () => {
+      let y = doc.getY();
+      doc.rect(MARGIN, y, CONTENT_W, 48, [12, 14, 21], [197, 160, 89], 1.4);
+      doc.drawText("ONE DAY INTRACODATHON 2k26", MARGIN + 12, y - 17, "F2", 9, [231, 202, 122]);
+      doc.drawText("Team-Wise Question Time & Score Report (Sorted by Team ID)", MARGIN + 12, y - 35, "F2", 13, [255, 215, 0]);
+      y -= 58;
+
+      let x = MARGIN;
+      headers.forEach((h, i) => {
+        doc.rect(x, y, colWidths[i], rowH, [15, 23, 42], [51, 65, 85], 0.6);
+        doc.drawText(h, x + 4, y - 13, "F2", fontSize, [255, 215, 0]);
+        x += colWidths[i];
+      });
+      doc.setY(y - rowH);
     };
-    const f1 = addObj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
-    const f2 = addObj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>");
-    const pagesObjPlaceholder = addObj("");
-    const pageIds: number[] = [];
 
-    for (const content of pages) {
-      const contentId = addObj(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
-      const pageId = addObj(
-        `<< /Type /Page /Parent ${pagesObjPlaceholder} 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${contentId} 0 R >>`
-      );
-      pageIds.push(pageId);
-    }
+    drawHeader();
 
-    objects[pagesObjPlaceholder - 1] = `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageIds.length} >>`;
-    const catalogId = addObj(`<< /Type /Catalog /Pages ${pagesObjPlaceholder} 0 R >>`);
+    sortedTeams.forEach((entry, idx) => {
+      if (doc.getY() - rowH < MARGIN + 14) {
+        doc.flushPage();
+        drawHeader();
+      }
 
-    let pdf = "%PDF-1.4\n";
-    const offsets: number[] = [0];
-    for (let i = 0; i < objects.length; i++) {
-      offsets.push(pdf.length);
-      pdf += `${i + 1} 0 obj\n${objects[i]}\nendobj\n`;
-    }
-    const xrefStart = pdf.length;
-    pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-    for (let i = 1; i <= objects.length; i++) {
-      pdf += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
-    }
-    pdf += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`;
+      const y = doc.getY();
+      const bg: [number, number, number] = idx % 2 === 1 ? [248, 250, 252] : [255, 255, 255];
 
-    const blob = new Blob([pdf], { type: "application/pdf" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `intracodathon_2k26_leaderboard_${Date.now()}.pdf`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+      const qTimes = Array.from({ length: questionCount }, (_, qIdx) => {
+        const meta = questionsMeta[qIdx];
+        const qt = meta
+          ? entry.questionTimings?.find((t) => t.questionId === meta.id)
+          : entry.questionTimings?.[qIdx];
+        return qt?.timeTakenFormatted || "-";
+      });
+
+      const tcVal = `${entry.testCasesPassed || 0} / ${entry.totalTestCases || 0}`;
+      const bugVal = `${entry.errorsCleared ?? 0} / ${entry.totalErrors ?? 0}`;
+      const scoreVal = `${(entry.finalPoint ?? entry.score / 10).toFixed(2)} / 10`;
+      const rowCells = [entry.teamId, ...qTimes, tcVal, bugVal, scoreVal];
+
+      let x = MARGIN;
+      rowCells.forEach((val, cIdx) => {
+        const isFinal = cIdx === rowCells.length - 1;
+        doc.rect(x, y, colWidths[cIdx], rowH, isFinal ? [254, 243, 199] : bg, [203, 213, 225], 0.5);
+        doc.drawText(
+          val,
+          x + 4,
+          y - 13,
+          cIdx === 0 || isFinal ? "F2" : "F1",
+          fontSize,
+          isFinal ? [146, 64, 14] : [30, 41, 59]
+        );
+        x += colWidths[cIdx];
+      });
+      doc.setY(y - rowH);
+    });
+
+    doc.download(`intracodathon_2k26_team_matrix_${Date.now()}.pdf`);
   };
 
   const getRankBadge = (rank: number) => {
@@ -353,6 +493,16 @@ export default function AdminLeaderboardPage() {
           >
             <Download className="w-3.5 h-3.5 text-[#ffd700]" />
             <span>EXPORT PDF</span>
+          </button>
+
+          <button
+            onClick={exportTeamMatrixPDF}
+            disabled={leaderboard.length === 0}
+            className="btn-ww-secondary !py-2 !px-3.5 text-xs flex items-center gap-1.5 disabled:opacity-50"
+            title="Download Team ID sorted PDF with Q1-Qn time taken, testcases passed, bug clear count & total score"
+          >
+            <Download className="w-3.5 h-3.5 text-[#ffd700]" />
+            <span>EXPORT TEAM PDF</span>
           </button>
 
           <Link

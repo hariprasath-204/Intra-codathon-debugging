@@ -433,6 +433,11 @@ export async function GET(req: Request) {
       success: true,
       submissions,
       leaderboard,
+      questions: activeQuestions.map((q, idx) => ({
+        id: q.id,
+        title: q.title,
+        label: `Q${idx + 1}`,
+      })),
       totalEventTestCases,
       teams: registeredTeams,
     });
