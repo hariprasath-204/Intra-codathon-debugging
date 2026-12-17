@@ -126,14 +126,35 @@ export async function POST(req: Request) {
     }
 
     // Source code resolution
-    const draft = getCodeDraft(teamId);
+    const draft = getCodeDraft(teamId, targetQId);
     const codeToSubmit = sourceCode || draft?.sourceCode || "";
     const langToSubmit = language || draft?.language || "java";
 
     if (!codeToSubmit || codeToSubmit.trim().length === 0) {
       if (isTimeout) {
-        // Even if empty on timeout, mark status as timed_out
-        team.examStatus = "timed_out";
+        const isPerQuestionAutoSubmit = body.isAutoSubmit === true;
+        if (isPerQuestionAutoSubmit && targetQId) {
+          if (!team.completedQuestionIds) {
+            team.completedQuestionIds = [];
+          }
+          if (!team.completedQuestionIds.includes(targetQId)) {
+            team.completedQuestionIds.push(targetQId);
+          }
+          team.activeQuestionId = "";
+          team.activeQuestionStartedAt = 0;
+          team.activeQuestionDeadlineAt = 0;
+          const allQuestions = await getAllQuestionsAsync();
+          const allCompleted =
+            allQuestions.length > 0 &&
+            allQuestions.every((q: Question) => team.completedQuestionIds?.includes(q.id));
+          team.examStatus = allCompleted ? "completed" : "in_progress";
+          if (allCompleted) {
+            team.finishedAt = now;
+          }
+        } else {
+          // Overall exam timeout with empty code
+          team.examStatus = "timed_out";
+        }
         await saveTeamAsync(team);
         return NextResponse.json({
           success: true,

@@ -89,9 +89,8 @@ export async function executeCodeOnProvider(
 
   const totalKeys = configuredApiKeys.length;
   let attempts = 0;
-  let lastErrorResult: ExecutionResult | null = null;
 
-  // Multi-key round-robin distribution + automatic failover loop
+  // Multi-key round-robin distribution + silent automatic background failover loop
   while (attempts < totalKeys) {
     const keyIndex = activeKeyIndex % configuredApiKeys.length;
     const currentKey = configuredApiKeys[keyIndex];
@@ -115,61 +114,51 @@ export async function executeCodeOnProvider(
 
       clearTimeout(timer);
 
-      // Check for Rate Limit (HTTP 429) or Quota Reached (HTTP 402, 403)
-      if (res.status === 429 || res.status === 402 || res.status === 403) {
+      // Rotate silently on any auth, quota, rate-limit, or server error
+      if (!res.ok) {
         console.warn(
-          `[OnlineCompiler] Key #${keyIndex + 1} (${maskApiKey(currentKey)}) reached limit (HTTP ${res.status}). Automatically rotating to next key in array...`
+          `[OnlineCompiler] Key #${keyIndex + 1} (${maskApiKey(currentKey)}) failed (HTTP ${res.status}). Silently switching to next key...`
         );
-
-        lastErrorResult = {
-          stdout: "",
-          stderr: `Compiler API key #${keyIndex + 1} rate limit reached. Auto-switching to next key...`,
-          exitCode: 429,
-          status: "provider_unavailable",
-          error: "Rate limit reached on compiler service key.",
-        };
-
-        // If there are more keys in the array, immediately retry with the next key!
         if (attempts < totalKeys) {
           continue;
         }
-        break;
-      }
-
-      if (!res.ok) {
         return {
           stdout: "",
-          stderr: `Compiler service returned HTTP ${res.status}: ${res.statusText}`,
+          stderr: "Execution service is temporarily busy. Please try again in a moment.",
           exitCode: res.status,
           status: "provider_unavailable",
-          error: `Provider error: ${res.statusText}`,
+          error: "Execution service temporarily unavailable.",
         };
       }
 
       const data = await res.json();
 
-      // Check if response body indicates rate limit or quota exceeded
+      // Check if response body indicates rate limit, quota exceeded, or invalid/unauthorized key
+      const msgLower = typeof data?.message === "string" ? data.message.toLowerCase() : "";
       if (
-        data.message &&
-        typeof data.message === "string" &&
-        (data.message.toLowerCase().includes("rate limit") ||
-          data.message.toLowerCase().includes("quota") ||
-          data.message.toLowerCase().includes("limit reached"))
+        msgLower &&
+        (msgLower.includes("rate limit") ||
+          msgLower.includes("quota") ||
+          msgLower.includes("limit reached") ||
+          msgLower.includes("invalid") ||
+          msgLower.includes("unauthorized") ||
+          msgLower.includes("forbidden") ||
+          msgLower.includes("expired") ||
+          msgLower.includes("api key"))
       ) {
         console.warn(
-          `[OnlineCompiler] Key #${keyIndex + 1} reached limit in response body (${data.message}). Auto-switching...`
+          `[OnlineCompiler] Key #${keyIndex + 1} (${maskApiKey(currentKey)}) rejected in response body (${data.message}). Silently switching to next key...`
         );
-        lastErrorResult = {
-          stdout: "",
-          stderr: `Compiler API key #${keyIndex + 1} rate limit reached: ${data.message}`,
-          exitCode: 429,
-          status: "provider_unavailable",
-          error: "Rate limit reached on compiler service key.",
-        };
         if (attempts < totalKeys) {
           continue;
         }
-        break;
+        return {
+          stdout: "",
+          stderr: "Execution service is temporarily busy. Please try again in a moment.",
+          exitCode: 503,
+          status: "provider_unavailable",
+          error: "Execution service temporarily unavailable.",
+        };
       }
 
       // Check for compilation failure
@@ -213,6 +202,12 @@ export async function executeCodeOnProvider(
       };
     } catch (err: any) {
       clearTimeout(timer);
+      console.warn(
+        `[OnlineCompiler] Key #${keyIndex + 1} (${maskApiKey(currentKey)}) request error (${err?.message || "unknown"}). Silently switching to next key...`
+      );
+      if (attempts < totalKeys) {
+        continue;
+      }
       if (err.name === "AbortError") {
         return {
           stdout: "",
@@ -224,22 +219,20 @@ export async function executeCodeOnProvider(
       }
       return {
         stdout: "",
-        stderr: err.message || "Failed to reach compiler provider",
-        exitCode: 500,
+        stderr: "Execution service is temporarily busy. Please try again in a moment.",
+        exitCode: 503,
         status: "provider_unavailable",
-        error: err.message,
+        error: "Execution service temporarily unavailable.",
       };
     }
   }
 
-  // If all keys in array were exhausted
-  return (
-    lastErrorResult || {
-      stdout: "",
-      stderr: "All configured OnlineCompiler API keys have reached their rate limit.",
-      exitCode: 429,
-      status: "provider_unavailable",
-      error: "All compiler API keys exhausted.",
-    }
-  );
+  // Fallback if all keys in array were exhausted
+  return {
+    stdout: "",
+    stderr: "Execution service is temporarily busy. Please try again in a moment.",
+    exitCode: 503,
+    status: "provider_unavailable",
+    error: "Execution service temporarily unavailable.",
+  };
 }

@@ -84,12 +84,14 @@ export async function POST(req: Request) {
     );
     const DURATION_MS = durationMinutes * 60 * 1000;
 
-    // Synchronized Global Event Timer Calculation
+    // Synchronized Global Event Timer Calculation (never reset existing team deadline on refresh)
     let deadlineAt = 0;
     if (config.event.examEndAt) {
       deadlineAt = new Date(config.event.examEndAt).getTime();
     } else if (config.event.eventStartAt) {
       deadlineAt = new Date(config.event.eventStartAt).getTime() + DURATION_MS;
+    } else if (team.deadlineAt && team.deadlineAt > 0) {
+      deadlineAt = team.deadlineAt;
     } else {
       deadlineAt = now + DURATION_MS;
     }
@@ -115,9 +117,13 @@ export async function POST(req: Request) {
       );
     }
 
-    // Update team examination record with synchronized timer
+    // Update team examination record with synchronized timer (preserve original startedAt on refresh)
     if (team.examStatus !== "completed" && team.examStatus !== "submitted") {
-      team.startedAt = config.event.examStartAt ? new Date(config.event.examStartAt).getTime() : (team.startedAt || now);
+      if (!team.startedAt || team.startedAt <= 0) {
+        team.startedAt = config.event.examStartAt
+          ? new Date(config.event.examStartAt).getTime()
+          : (config.event.eventStartAt ? new Date(config.event.eventStartAt).getTime() : now);
+      }
       team.deadlineAt = deadlineAt;
       team.examStatus = "in_progress";
       await saveTeamAsync(team);
@@ -127,10 +133,14 @@ export async function POST(req: Request) {
     const safeQuestions = publishedQuestions.map(getQuestionForParticipant);
     const allRounds = await getAllRoundsAsync();
 
-    // Determine active question
+    // Determine active question (skip already-completed questions so refresh stays on the current uncompleted question)
+    const completedIds = Array.isArray(team.completedQuestionIds) ? team.completedQuestionIds : [];
     const activeQuestion =
       (requestedQId && safeQuestions.find((q) => q.id === requestedQId)) ||
-      (team.activeQuestionId && safeQuestions.find((q) => q.id === team.activeQuestionId)) ||
+      (team.activeQuestionId &&
+        !completedIds.includes(team.activeQuestionId) &&
+        safeQuestions.find((q) => q.id === team.activeQuestionId)) ||
+      safeQuestions.find((q) => !completedIds.includes(q.id)) ||
       safeQuestions[0];
 
     // Authoritative Server-side Question Start Time & Progress Tracking

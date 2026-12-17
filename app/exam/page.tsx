@@ -760,9 +760,23 @@ public class Main {
     }
   };
 
+  // Refs to prevent double-advance and status-polling race conditions during question transitions
+  const autoAdvanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isTransitioningQuestionRef = useRef<boolean>(false);
+  const isQuestionExpiringRef = useRef<boolean>(false);
+
   // Advance to Next Question: clears console, resets timer, loads starter code
   const advanceToNextQuestion = useCallback(
     (nextQId: string) => {
+      if (autoAdvanceTimerRef.current) {
+        clearTimeout(autoAdvanceTimerRef.current);
+        autoAdvanceTimerRef.current = null;
+      }
+      if (!nextQId || nextQId === activeQuestionId || isTransitioningQuestionRef.current) {
+        return;
+      }
+      isTransitioningQuestionRef.current = true;
+
       // 1. Clear output console, stdin and toasts
       setConsoleResult(null);
       setCustomStdin("");
@@ -786,6 +800,8 @@ public class Main {
       // 5. Load next question
       const nextQ = questionsList.find((q) => q.id === nextQId);
       if (!nextQ) {
+        isTransitioningQuestionRef.current = false;
+        isQuestionExpiringRef.current = false;
         releaseAll();
         router.push("/exam/completed");
         return;
@@ -798,6 +814,12 @@ public class Main {
       const tId = teamId || sessionStorage.getItem("debugging_team_id") || "";
       const activeMinutes = perQuestionMinutes || Number(timerSettings?.perQuestionMinutes || 0);
       setQuestionSecondsRemaining(activeMinutes > 0 ? activeMinutes * 60 : 0);
+
+      // 7. Load starter code for next question
+      const chosenLang = language || "java";
+      const template = getStarterTemplate(chosenLang, nextQ);
+      setSourceCode(normalizeCodeNewlines(template));
+      setAutosaveStatus("saved");
 
       // Register active question transition with server for synchronized timer across all team laptops
       const transReqStart = Date.now();
@@ -814,26 +836,23 @@ public class Main {
         .then((sData) => {
           if (sData.success && sData.exam) {
             syncWithServerTime(sData.exam.serverTime || sData.serverTime || sData.exam.serverNow, transReqStart);
-            if (typeof sData.exam.questionRemainingSeconds === "number") {
+            if (typeof sData.exam.questionRemainingSeconds === "number" && sData.exam.questionRemainingSeconds > 0) {
               setQuestionSecondsRemaining(sData.exam.questionRemainingSeconds);
             }
           }
         })
-        .catch(() => {});
-
-      // 7. Load starter code for next question
-      const chosenLang = language || "java";
-      const template = getStarterTemplate(chosenLang, nextQ);
-      setSourceCode(normalizeCodeNewlines(template));
-      setAutosaveStatus("saved");
+        .catch(() => {})
+        .finally(() => {
+          isTransitioningQuestionRef.current = false;
+          isQuestionExpiringRef.current = false;
+        });
     },
-    [activeQuestionId, questionsList, releaseAll, router, teamId, perQuestionMinutes, language, getStarterTemplate]
+    [activeQuestionId, questionsList, releaseAll, router, teamId, sessionToken, perQuestionMinutes, timerSettings, language, getStarterTemplate]
   );
 
   // Question Timer Expire Handler: Autosave last typed code & autosubmit, then automatically move to next question
-  const isQuestionExpiringRef = useRef<boolean>(false);
   const handleQuestionExpire = useCallback(async () => {
-    if (isQuestionExpiringRef.current || !activeQuestionId) return;
+    if (isQuestionExpiringRef.current || isTransitioningQuestionRef.current || !activeQuestionId) return;
     isQuestionExpiringRef.current = true;
 
     // Show Auto-Submission Notice Modal (No marks or testcase counts shown)
@@ -897,9 +916,14 @@ public class Main {
       });
 
       // Automatically move to the next question after brief 1.5s delay
-      setTimeout(() => {
+      if (autoAdvanceTimerRef.current) {
+        clearTimeout(autoAdvanceTimerRef.current);
+      }
+      autoAdvanceTimerRef.current = setTimeout(() => {
+        autoAdvanceTimerRef.current = null;
         if (isFinal) {
           isExamFinishingRef.current = true;
+          isQuestionExpiringRef.current = false;
           releaseAll();
           router.push("/exam/completed");
         } else if (nextQ) {
@@ -921,23 +945,29 @@ public class Main {
         isFinalQuestion: isFinal,
       });
 
-      setTimeout(() => {
+      if (autoAdvanceTimerRef.current) {
+        clearTimeout(autoAdvanceTimerRef.current);
+      }
+      autoAdvanceTimerRef.current = setTimeout(() => {
+        autoAdvanceTimerRef.current = null;
         if (isFinal) {
           isExamFinishingRef.current = true;
+          isQuestionExpiringRef.current = false;
           releaseAll();
           router.push("/exam/completed");
         } else if (nextQ) {
           advanceToNextQuestion(nextQ.id);
         }
       }, 1500);
-    } finally {
-      isQuestionExpiringRef.current = false;
     }
   }, [activeQuestionId, teamId, sessionToken, language, sourceCode, copyPasteCount, tabSwitchCount, teamData, questionsList, releaseAll, router, advanceToNextQuestion]);
 
   // Per-Question Countdown Interval and 5-Minute Warning Toast
+  const isPerQuestionTimerActive =
+    perQuestionMinutes > 0 && timerSettings?.enablePerQuestionTimer !== false;
+
   useEffect(() => {
-    if (!activeQuestionId || isLoading || initError || autoSubmitModal?.isOpen) return;
+    if (!activeQuestionId || !isPerQuestionTimerActive || isLoading || initError || autoSubmitModal?.isOpen) return;
 
     // If admin triggered 1-minute grace period, pause the question timer
     if (adminGraceSecondsRemaining !== null) return;
@@ -945,8 +975,6 @@ public class Main {
     const interval = setInterval(() => {
       setQuestionSecondsRemaining((prev) => {
         if (prev <= 1) {
-          clearInterval(interval);
-          handleQuestionExpire();
           return 0;
         }
 
@@ -962,7 +990,33 @@ public class Main {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [activeQuestionId, isLoading, initError, autoSubmitModal?.isOpen, adminGraceSecondsRemaining, playAlertChime, handleQuestionExpire]);
+  }, [activeQuestionId, isPerQuestionTimerActive, isLoading, initError, autoSubmitModal?.isOpen, adminGraceSecondsRemaining, playAlertChime]);
+
+  // Trigger question expiry cleanly outside state updater when countdown hits 0
+  useEffect(() => {
+    if (
+      isPerQuestionTimerActive &&
+      activeQuestionId &&
+      !isLoading &&
+      !initError &&
+      !autoSubmitModal?.isOpen &&
+      adminGraceSecondsRemaining === null &&
+      !isTransitioningQuestionRef.current &&
+      !isQuestionExpiringRef.current &&
+      questionSecondsRemaining <= 0
+    ) {
+      handleQuestionExpire();
+    }
+  }, [
+    questionSecondsRemaining,
+    isPerQuestionTimerActive,
+    activeQuestionId,
+    isLoading,
+    initError,
+    autoSubmitModal?.isOpen,
+    adminGraceSecondsRemaining,
+    handleQuestionExpire,
+  ]);
 
   // Grace Period Expired: Autosubmit current code and go strictly to END PAGE (/exam/ended)
   const isGraceExpiringRef = useRef<boolean>(false);
@@ -1252,8 +1306,12 @@ public class Main {
             return;
           }
 
-          // Authoritative Question Timer Recalibration
-          if (typeof data.questionRemainingSeconds === "number") {
+          // Authoritative Question Timer Recalibration (skip while transitioning between questions)
+          if (
+            typeof data.questionRemainingSeconds === "number" &&
+            !isTransitioningQuestionRef.current &&
+            !isQuestionExpiringRef.current
+          ) {
             setQuestionSecondsRemaining((prev) => {
               if (Math.abs(prev - data.questionRemainingSeconds) > 2) {
                 return data.questionRemainingSeconds;
