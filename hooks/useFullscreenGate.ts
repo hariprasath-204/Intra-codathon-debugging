@@ -337,11 +337,6 @@ export function useFullscreenGate({
         e.preventDefault();
         e.stopPropagation();
         e.stopImmediatePropagation();
-        try {
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText("");
-          }
-        } catch (_) {}
         return false;
       }
 
@@ -351,11 +346,6 @@ export function useFullscreenGate({
           e.preventDefault();
           e.stopPropagation();
           e.stopImmediatePropagation();
-          try {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-              navigator.clipboard.writeText("");
-            }
-          } catch (_) {}
           return false;
         }
       }
