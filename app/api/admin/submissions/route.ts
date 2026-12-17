@@ -284,8 +284,10 @@ export async function GET(req: Request) {
 
       const totalTests = totalEventTestCases;
       const isAllSolved = questionsCompleted >= totalQuestionsCount && totalPassed >= totalEventTestCases;
-      const avgScore = isAllSolved ? 100 : Math.round((totalPassed / (totalTests || 1)) * 100);
-      const finalPoint = Number((avgScore / 10).toFixed(2));
+      const finalPoint = isAllSolved
+        ? 10
+        : Number(((totalPassed / (totalTests || 1)) * 10).toFixed(2));
+      const avgScore = Math.round(finalPoint * 10);
 
       // Compute per-round points (/10)
       const roundPassedMap = new Map<string, number>();
@@ -295,10 +297,9 @@ export async function GET(req: Request) {
       }
       const roundPoints = Array.from(roundTotalTestsMap.entries()).map(([roundName, rTotal]) => {
         const rPassed = Math.min(rTotal, roundPassedMap.get(roundName) || 0);
-        const rScore = rTotal > 0 ? Math.round((rPassed / rTotal) * 100) : 0;
         return {
           roundName,
-          point: Number((rScore / 10).toFixed(2)),
+          point: rTotal > 0 ? Number(((rPassed / rTotal) * 10).toFixed(2)) : 0,
         };
       });
 

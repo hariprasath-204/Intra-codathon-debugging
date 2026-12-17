@@ -233,22 +233,22 @@ export default function AdminLeaderboardPage() {
   const exportPDF = () => {
     if (leaderboard.length === 0) return;
 
-    const roundNames =
-      leaderboard[0]?.roundPoints && leaderboard[0].roundPoints.length > 0
-        ? leaderboard[0].roundPoints.map((rp) => rp.roundName)
-        : ["Round 1"];
-
     const PAGE_W = 595.28;
     const PAGE_H = 841.89;
     const MARGIN = 40;
     const CONTENT_W = PAGE_W - MARGIN * 2;
     const doc = createPdfHelpers(PAGE_W, PAGE_H, MARGIN);
 
-    const teamColW = 130;
-    const finalColW = 120;
-    const roundColW = (CONTENT_W - teamColW - finalColW) / roundNames.length;
-    const colWidths = [teamColW, ...roundNames.map(() => roundColW), finalColW];
-    const headers = ["Team ID", ...roundNames.map((r) => `${r} (/10)`), "Final Score (/10)"];
+    const totalTestCases = leaderboard[0]?.totalTestCases || 0;
+    const teamColW = 165;
+    const tcColW = 175;
+    const finalColW = CONTENT_W - teamColW - tcColW;
+    const colWidths = [teamColW, tcColW, finalColW];
+    const headers = [
+      "Team ID",
+      totalTestCases > 0 ? `Testcase (/${totalTestCases})` : "Testcase",
+      "Final Score (/10)",
+    ];
     const rowH = 22;
 
     const drawHeader = () => {
@@ -277,12 +277,9 @@ export default function AdminLeaderboardPage() {
 
       const y = doc.getY();
       const bg: [number, number, number] = idx % 2 === 1 ? [248, 250, 252] : [255, 255, 255];
-      const roundVals = roundNames.map((rName) => {
-        const found = entry.roundPoints?.find((rp) => rp.roundName === rName);
-        return found ? found.point.toFixed(2) : "0.00";
-      });
-      const finalVal = `${(entry.finalPoint ?? entry.score / 10).toFixed(2)} / 10`;
-      const rowCells = [entry.teamId, ...roundVals, finalVal];
+      const tcVal = String(entry.testCasesPassed || 0);
+      const finalVal = (entry.finalPoint ?? entry.score / 10).toFixed(2);
+      const rowCells = [entry.teamId, tcVal, finalVal];
 
       let x = MARGIN;
       rowCells.forEach((val, cIdx) => {
@@ -332,10 +329,12 @@ export default function AdminLeaderboardPage() {
     const CONTENT_W = PAGE_W - MARGIN * 2;
     const doc = createPdfHelpers(PAGE_W, PAGE_H, MARGIN);
 
+    const totalTestCases = sortedTeams[0]?.totalTestCases || 0;
+    const totalErrors = sortedTeams[0]?.totalErrors || 0;
     const teamColW = 78;
-    const tcColW = 68;
-    const bugColW = 68;
-    const scoreColW = 74;
+    const tcColW = 72;
+    const bugColW = 76;
+    const scoreColW = 76;
     const qColW = Math.max(
       36,
       (CONTENT_W - teamColW - tcColW - bugColW - scoreColW) / questionCount
@@ -350,9 +349,9 @@ export default function AdminLeaderboardPage() {
     const headers = [
       "Team ID",
       ...questionLabels.map((l) => `${l} Time`),
-      "TC Passed",
-      "Bug Cleared",
-      "Total Score",
+      totalTestCases > 0 ? `TC Passed (/${totalTestCases})` : "TC Passed",
+      totalErrors > 0 ? `Bug Cleared (/${totalErrors})` : "Bug Cleared",
+      "Total Score (/10)",
     ];
     const rowH = 20;
     const fontSize = questionCount > 10 ? 7 : 8;
@@ -392,9 +391,9 @@ export default function AdminLeaderboardPage() {
         return qt?.timeTakenFormatted || "-";
       });
 
-      const tcVal = `${entry.testCasesPassed || 0} / ${entry.totalTestCases || 0}`;
-      const bugVal = `${entry.errorsCleared ?? 0} / ${entry.totalErrors ?? 0}`;
-      const scoreVal = `${(entry.finalPoint ?? entry.score / 10).toFixed(2)} / 10`;
+      const tcVal = String(entry.testCasesPassed || 0);
+      const bugVal = String(entry.errorsCleared ?? 0);
+      const scoreVal = (entry.finalPoint ?? entry.score / 10).toFixed(2);
       const rowCells = [entry.teamId, ...qTimes, tcVal, bugVal, scoreVal];
 
       let x = MARGIN;
